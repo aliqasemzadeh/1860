@@ -61,16 +61,16 @@
                     </flux:button>
                 @endif
             @else
-                <flux:button
-                    variant="primary"
-                    color="teal"
-                    class="w-full"
-                    icon="log-in"
-                    href="{{ route('login') }}"
-                    wire:navigate
-                >
-                    {{ __('general.login_to_review') }}
-                </flux:button>
+                    <flux:button
+                        variant="primary"
+                        color="teal"
+                        class="w-full"
+                        icon="arrow-right-end-on-rectangle"
+                        href="{{ route('login') }}"
+                        wire:navigate
+                    >
+                        {{ __('general.login_to_review') }}
+                    </flux:button>
             @endauth
         </div>
     </div>
@@ -99,7 +99,7 @@
                                 @if($review->is_verified_purchase)
                                     <flux:tooltip content="{{ __('general.verified_purchase_tooltip') }}">
                                         <span class="inline-flex items-center text-teal-600 dark:text-teal-400">
-                                            <flux:icon.badge-check class="size-4" variant="solid" />
+                                            <flux:icon.check-badge class="size-4" variant="solid" />
                                         </span>
                                     </flux:tooltip>
                                 @endif
