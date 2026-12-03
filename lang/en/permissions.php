@@ -179,6 +179,12 @@ return [
         'content_post_create' => 'Create Post',
         'content_post_edit' => 'Edit Post',
         'content_post_delete' => 'Delete Post',
+
+        'content_review_index' => 'Product Reviews List',
+        'content_review_approve' => 'Approve Review',
+        'content_review_reject' => 'Reject Review',
+        'content_review_delete' => 'Delete Review',
+
         'content_box_index' => 'Boxes List',
         'content_box_create' => 'Create Box',
         'content_box_edit' => 'Edit Box',

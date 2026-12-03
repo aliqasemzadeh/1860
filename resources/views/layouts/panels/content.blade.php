@@ -20,6 +20,17 @@
             </flux:sidebar.item>
         @endcan
 
+        @can('content_review_index')
+            <flux:sidebar.item
+                icon="message-square"
+                href="{{ route('panel.content.review.index') }}"
+                wire:navigate
+                :current="request()->routeIs('panel.content.review.*')"
+            >
+                {{ __('general.product_reviews') }}
+            </flux:sidebar.item>
+        @endcan
+
         @can('content_box_index')
             <flux:sidebar.item
                 icon="layout-grid"

@@ -180,6 +180,11 @@ return [
         'content_post_edit' => 'ویرایش نوشته',
         'content_post_delete' => 'حذف نوشته',
 
+        'content_review_index' => 'فهرست نظرات کاربران',
+        'content_review_approve' => 'تأیید نظر',
+        'content_review_reject' => 'رد نظر',
+        'content_review_delete' => 'حذف نظر',
+
         'content_box_index' => 'فهرست باکس‌های برند و محصول',
         'content_box_create' => 'ایجاد باکس برند و محصول',
         'content_box_edit' => 'ویرایش باکس برند و محصول',
@@ -191,3 +196,4 @@ return [
         'content_banner_delete' => 'حذف بنر',
     ],
 ];
+
