@@ -2,6 +2,7 @@
 
 namespace App\Models\Shop;
 
+use App\Livewire\Concerns\HasShopSelectOptions;
 use App\Services\Shop\SitemapService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +38,7 @@ class Category extends Model
         Cache::forget(self::CACHE_KEY_ROOTS);
         Cache::forget('categories');
         Cache::forget('home.categories');
+        Cache::forget(HasShopSelectOptions::CATEGORIES_CACHE_KEY);
     }
 
     public function main_category(): BelongsTo

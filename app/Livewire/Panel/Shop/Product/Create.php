@@ -2,16 +2,13 @@
 
 namespace App\Livewire\Panel\Shop\Product;
 
-use App\Models\Shop\Brand;
-use App\Models\Shop\Category;
+use App\Livewire\Concerns\HasShopSelectOptions;
 use App\Models\Shop\Product;
-use App\Models\Shop\Unit;
 use App\Services\Shop\ProductImageSeoService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -19,6 +16,7 @@ use Livewire\WithFileUploads;
 
 class Create extends Component
 {
+    use HasShopSelectOptions;
     use WithFileUploads;
 
     public string $name = '';
@@ -177,6 +175,12 @@ class Create extends Component
         Flux::toast(variant: 'success', text: __('general.image_removed'));
     }
 
+    #[On('panel.shop.product.create.open')]
+    public function openModal(): void
+    {
+        Flux::modal('panel.shop.product.create.modal')->show();
+    }
+
     #[On('panel.shop.product.create.image-selected')]
     public function onImageSelected($url): void
     {
@@ -194,6 +198,7 @@ class Create extends Component
     {
         $this->category_id = $id['id'];
         $this->category_search = '';
+        unset($this->categories);
     }
 
     #[On('panel.shop.product.brand.refresh')]
@@ -201,6 +206,7 @@ class Create extends Component
     {
         $this->brand_id = $id['id'];
         $this->brand_search = '';
+        unset($this->brands);
     }
 
     #[On('panel.shop.product.unit.refresh')]
@@ -208,78 +214,7 @@ class Create extends Component
     {
         $this->unit_id = $id['id'];
         $this->unit_search = '';
-    }
-
-    #[Computed]
-    public function categories()
-    {
-        // Only get subcategories (children), not root categories
-        $query = Category::query()
-            ->where('main_category_id', '!=', 0)
-            ->when($this->category_search, fn ($query) => $query->where('name', 'like', '%'.$this->category_search.'%'))
-            ->with('main_category')
-            ->orderBy('name')
-            ->limit(20);
-
-        $categories = $query->get(['id', 'name', 'main_category_id']);
-
-        // If a category is selected but not in the filtered results, include it
-        if ($this->category_id && ! $categories->contains('id', $this->category_id)) {
-            $selectedCategory = Category::with('main_category')
-                ->where('id', $this->category_id)
-                ->where('main_category_id', '!=', 0)
-                ->first(['id', 'name', 'main_category_id']);
-
-            if ($selectedCategory) {
-                $categories->prepend($selectedCategory);
-            }
-        }
-
-        return $categories;
-    }
-
-    #[Computed]
-    public function brands()
-    {
-        $query = Brand::query()
-            ->when($this->brand_search, fn ($query) => $query->where('name', 'like', '%'.$this->brand_search.'%'))
-            ->orderBy('name')
-            ->limit(20);
-
-        $brands = $query->get(['id', 'name']);
-
-        // If a brand is selected but not in the filtered results, include it
-        if ($this->brand_id && ! $brands->contains('id', $this->brand_id)) {
-            $selectedBrand = Brand::where('id', $this->brand_id)->first(['id', 'name']);
-
-            if ($selectedBrand) {
-                $brands->prepend($selectedBrand);
-            }
-        }
-
-        return $brands;
-    }
-
-    #[Computed]
-    public function units()
-    {
-        $query = Unit::query()
-            ->when($this->unit_search, fn ($query) => $query->where('name', 'like', '%'.$this->unit_search.'%'))
-            ->orderBy('name')
-            ->limit(20);
-
-        $units = $query->get(['id', 'name']);
-
-        // If a unit is selected but not in the filtered results, include it
-        if ($this->unit_id && ! $units->contains('id', $this->unit_id)) {
-            $selectedUnit = Unit::where('id', $this->unit_id)->first(['id', 'name']);
-
-            if ($selectedUnit) {
-                $units->prepend($selectedUnit);
-            }
-        }
-
-        return $units;
+        unset($this->units);
     }
 
     public function render(): View
