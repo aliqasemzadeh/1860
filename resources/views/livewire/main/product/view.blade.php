@@ -620,42 +620,7 @@
 
                         {{-- User reviews --}}
                         <flux:tab.panel name="reviews" class="!p-0">
-                            <div class="grid gap-6 lg:grid-cols-3">
-                                <div class="rounded-3xl border border-zinc-200/80 bg-white p-6 dark:border-zinc-800/80 dark:bg-zinc-900">
-                                    <div class="flex items-end gap-3">
-                                        <span class="text-5xl font-black tracking-tight text-zinc-900 dark:text-zinc-50">—</span>
-                                        <div class="pb-1">
-                                            <div class="flex items-center gap-0.5 text-zinc-300 dark:text-zinc-600">
-                                                @for($s = 0; $s < 5; $s++)
-                                                    <flux:icon.star class="size-4" />
-                                                @endfor
-                                            </div>
-                                            <flux:text class="text-xs text-zinc-500">{{ __('general.no_reviews_yet') }}</flux:text>
-                                        </div>
-                                    </div>
-                                    <div class="mt-5 space-y-2">
-                                        @for($s = 5; $s >= 1; $s--)
-                                            <div class="flex items-center gap-2 text-xs text-zinc-500">
-                                                <span class="w-3 tabular-nums">{{ $s }}</span>
-                                                <flux:icon.star class="size-3 text-amber-400" />
-                                                <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                                    <div class="h-full w-0 rounded-full bg-amber-400"></div>
-                                                </div>
-                                                <span class="w-6 text-end tabular-nums">0</span>
-                                            </div>
-                                        @endfor
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-200 p-10 text-center dark:border-zinc-700 lg:col-span-2">
-                                    <span class="mb-4 flex size-16 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
-                                        <flux:icon.message-square class="size-8" />
-                                    </span>
-                                    <flux:heading size="lg" class="mb-1 font-black">{{ __('general.no_reviews_yet') }}</flux:heading>
-                                    <flux:text class="max-w-sm text-zinc-500">{{ __('general.no_reviews_yet_description') }}</flux:text>
-                                    <flux:text class="mt-3 text-xs text-zinc-400">{{ __('general.reviews_coming_soon') }}</flux:text>
-                                </div>
-                            </div>
+                            <livewire:main.product.reviews :product-id="$product->id" :key="'product-reviews-'.$product->id" />
                         </flux:tab.panel>
                     </flux:tab.group>
                 </section>
