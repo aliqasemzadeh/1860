@@ -5,6 +5,7 @@ namespace App\Support\Seo;
 use App\Models\Shop\Category;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductPrice;
+use App\Models\Shop\ProductReview;
 use App\Settings\ContactSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\SocialSettings;
@@ -191,6 +192,49 @@ class SeoSchema
                         'name' => app(GeneralSettings::class)->title ?: config('app.name'),
                     ],
                 ];
+            }
+        }
+
+        $reviewStats = ProductReview::statsForProduct((int) $product->id);
+
+        if ($reviewStats['count'] > 0) {
+            $schema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => number_format($reviewStats['average'], 1, '.', ''),
+                'reviewCount' => (string) $reviewStats['count'],
+                'bestRating' => '5',
+                'worstRating' => '1',
+            ];
+
+            $approvedReviews = ProductReview::query()
+                ->approved()
+                ->with('user:id,first_name,last_name')
+                ->where('product_id', $product->id)
+                ->latest()
+                ->limit(5)
+                ->get();
+
+            if ($approvedReviews->isNotEmpty()) {
+                $schema['review'] = $approvedReviews->map(function (ProductReview $review) {
+                    $authorName = trim((string) ($review->user?->name ?? ''));
+
+                    return array_filter([
+                        '@type' => 'Review',
+                        'author' => [
+                            '@type' => 'Person',
+                            'name' => $authorName !== '' ? $authorName : __('general.customer'),
+                        ],
+                        'datePublished' => $review->created_at?->toDateString(),
+                        'reviewBody' => $review->body,
+                        'name' => $review->title,
+                        'reviewRating' => [
+                            '@type' => 'Rating',
+                            'ratingValue' => (string) $review->rating,
+                            'bestRating' => '5',
+                            'worstRating' => '1',
+                        ],
+                    ], fn ($value) => $value !== null && $value !== '');
+                })->values()->all();
             }
         }
 

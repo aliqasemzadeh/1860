@@ -77,6 +77,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the product reviews written by the user.
+     */
+    public function productReviews(): HasMany
+    {
+        return $this->hasMany(\App\Models\Shop\ProductReview::class);
+    }
+
+    /**
      * Get the shipping addresses for the user.
      */
     public function shippingAddresses(): HasMany

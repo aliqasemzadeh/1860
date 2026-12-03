@@ -137,6 +137,14 @@ class Product extends Model implements Cartable
     }
 
     /**
+     * Get the user reviews for the product.
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /**
      * Get the attribute values for the product.
      */
     public function attributeValues(): HasMany
