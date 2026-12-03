@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Forms\Panel\Content;
 
+use App\Livewire\Panel\Content\Post\Index as PostIndex;
 use App\Models\Content\Post;
 use App\Services\Shop\SitemapService;
 use Illuminate\Support\Facades\Cache;
@@ -139,5 +140,6 @@ class PostForm extends Form
         }
 
         app(SitemapService::class)->forget();
+        PostIndex::bumpCacheVersion();
     }
 }
