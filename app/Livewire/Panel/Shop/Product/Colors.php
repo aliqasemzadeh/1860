@@ -7,6 +7,7 @@ use App\Models\Shop\Product;
 use App\Models\Shop\ProductColor;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -75,19 +76,31 @@ class Colors extends Component
     #[Computed]
     public function availableColors()
     {
-        // Get existing color IDs that are not soft-deleted
         $existingColorIds = $this->product
             ? ProductColor::where('product_id', $this->product->id)
                 ->pluck('color_id')
                 ->toArray()
             : [];
 
-        return Color::query()
-            ->when($this->colorSearch, fn($query) => $query->where('name', 'like', '%' . $this->colorSearch . '%'))
-            ->whereNotIn('id', $existingColorIds)
-            ->orderBy('name')
-            ->limit(20)
-            ->get(['id', 'name', 'hex']);
+        $colors = $this->colorSearch === ''
+            ? Cache::remember(Color::SELECT_CACHE_KEY, 300, fn () => Color::query()
+                ->orderBy('name')
+                ->limit(50)
+                ->get(['id', 'name', 'hex']))
+            : Color::query()
+                ->where('name', 'like', '%'.$this->colorSearch.'%')
+                ->orderBy('name')
+                ->limit(20)
+                ->get(['id', 'name', 'hex']);
+
+        if ($existingColorIds === []) {
+            return $colors->take(20)->values();
+        }
+
+        return $colors
+            ->reject(fn (Color $color) => in_array($color->id, $existingColorIds, true))
+            ->take(20)
+            ->values();
     }
 
     public function render(): View

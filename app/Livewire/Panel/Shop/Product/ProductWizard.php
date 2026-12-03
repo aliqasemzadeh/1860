@@ -2,29 +2,28 @@
 
 namespace App\Livewire\Panel\Shop\Product;
 
-use App\Models\Shop\Brand;
-use App\Models\Shop\Category;
+use App\Livewire\Concerns\HasShopSelectOptions;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductImage;
-use App\Models\Shop\Unit;
 use App\Services\Shop\ProductImageSeoService;
 use App\Support\FaterProductFetcher;
 use App\Support\GigabyteProductFetcher;
 use App\Support\SetareganProductFetcher;
-use Intervention\Image\Drivers\Gd\Driver;
-use Intervention\Image\ImageManager;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Attributes\Computed;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class ProductWizard extends Component
 {
+    use HasShopSelectOptions;
+
     public int $step = 1;
 
     // Step 1: Site selection and basic info
@@ -395,74 +394,6 @@ class ProductWizard extends Component
             ]);
             return null;
         }
-    }
-
-    #[Computed]
-    public function categories()
-    {
-        $query = Category::query()
-            ->where('main_category_id', '!=', 0)
-            ->when($this->category_search, fn ($query) => $query->where('name', 'like', '%'.$this->category_search.'%'))
-            ->with('main_category')
-            ->orderBy('name')
-            ->limit(20);
-
-        $categories = $query->get(['id', 'name', 'main_category_id']);
-
-        if ($this->category_id && !$categories->contains('id', $this->category_id)) {
-            $selectedCategory = Category::with('main_category')
-                ->where('id', $this->category_id)
-                ->where('main_category_id', '!=', 0)
-                ->first(['id', 'name', 'main_category_id']);
-
-            if ($selectedCategory) {
-                $categories->prepend($selectedCategory);
-            }
-        }
-
-        return $categories;
-    }
-
-    #[Computed]
-    public function brands()
-    {
-        $query = Brand::query()
-            ->when($this->brand_search, fn ($query) => $query->where('name', 'like', '%'.$this->brand_search.'%'))
-            ->orderBy('name')
-            ->limit(20);
-
-        $brands = $query->get(['id', 'name']);
-
-        if ($this->brand_id && !$brands->contains('id', $this->brand_id)) {
-            $selectedBrand = Brand::where('id', $this->brand_id)->first(['id', 'name']);
-
-            if ($selectedBrand) {
-                $brands->prepend($selectedBrand);
-            }
-        }
-
-        return $brands;
-    }
-
-    #[Computed]
-    public function units()
-    {
-        $query = Unit::query()
-            ->when($this->unit_search, fn ($query) => $query->where('name', 'like', '%'.$this->unit_search.'%'))
-            ->orderBy('name')
-            ->limit(20);
-
-        $units = $query->get(['id', 'name']);
-
-        if ($this->unit_id && !$units->contains('id', $this->unit_id)) {
-            $selectedUnit = Unit::where('id', $this->unit_id)->first(['id', 'name']);
-
-            if ($selectedUnit) {
-                $units->prepend($selectedUnit);
-            }
-        }
-
-        return $units;
     }
 
     public function closeModal(): void

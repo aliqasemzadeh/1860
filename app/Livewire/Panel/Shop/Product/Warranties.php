@@ -7,6 +7,7 @@ use App\Models\Shop\ProductWarranty;
 use App\Models\Shop\Warranty;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -75,19 +76,31 @@ class Warranties extends Component
     #[Computed]
     public function availableWarranties()
     {
-        // Get existing warranty IDs that are not soft-deleted
         $existingWarrantyIds = $this->product
             ? ProductWarranty::where('product_id', $this->product->id)
                 ->pluck('warranty_id')
                 ->toArray()
             : [];
 
-        return Warranty::query()
-            ->when($this->warrantySearch, fn($query) => $query->where('name', 'like', '%' . $this->warrantySearch . '%'))
-            ->whereNotIn('id', $existingWarrantyIds)
-            ->orderBy('name')
-            ->limit(20)
-            ->get(['id', 'name', 'slug', 'slug_fa']);
+        $warranties = $this->warrantySearch === ''
+            ? Cache::remember(Warranty::SELECT_CACHE_KEY, 300, fn () => Warranty::query()
+                ->orderBy('name')
+                ->limit(50)
+                ->get(['id', 'name', 'slug', 'slug_fa']))
+            : Warranty::query()
+                ->where('name', 'like', '%'.$this->warrantySearch.'%')
+                ->orderBy('name')
+                ->limit(20)
+                ->get(['id', 'name', 'slug', 'slug_fa']);
+
+        if ($existingWarrantyIds === []) {
+            return $warranties->take(20)->values();
+        }
+
+        return $warranties
+            ->reject(fn (Warranty $warranty) => in_array($warranty->id, $existingWarrantyIds, true))
+            ->take(20)
+            ->values();
     }
 
     public function render(): View
