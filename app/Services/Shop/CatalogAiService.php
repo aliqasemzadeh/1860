@@ -5,6 +5,7 @@ namespace App\Services\Shop;
 use App\Ai\Agents\CatalogAttributeSchema;
 use App\Ai\Agents\CatalogProductAttributes;
 use App\Ai\Agents\CatalogProductContent;
+use App\Ai\Agents\CatalogProductSeo;
 use App\Models\Shop\Attribute;
 use App\Models\Shop\AttributeGroup;
 use App\Models\Shop\AttributeOption;
@@ -66,6 +67,48 @@ class CatalogAiService
             'en_name' => Str::limit($enName, 255, ''),
             'description' => $description,
             'tags' => $tags,
+        ];
+    }
+
+    /**
+     * Generate SERP meta title/description for a product draft.
+     * Does not persist anything — caller should preview then save manually.
+     *
+     * @param  array{
+     *     name?: string|null,
+     *     en_name?: string|null,
+     *     description?: string|null,
+     *     category?: string|null,
+     *     brand?: string|null,
+     *     tags?: list<string>|null,
+     *     meta_title?: string|null,
+     *     meta_description?: string|null,
+     *     attributes?: array<string, string>|null
+     * }  $overrides
+     * @return array{meta_title: string, meta_description: string}
+     *
+     * @throws Throwable
+     */
+    public function generateProductSeo(Product $product, array $overrides = []): array
+    {
+        $context = $this->buildContext($product, $overrides);
+
+        $response = (new CatalogProductSeo)->prompt(
+            $this->buildSeoPrompt($context, $overrides),
+            provider: 'gap',
+            timeout: 60,
+        );
+
+        $metaTitle = $this->normalizeMetaText((string) ($response['meta_title'] ?? ''), 70);
+        $metaDescription = $this->normalizeMetaText((string) ($response['meta_description'] ?? ''), 170);
+
+        if ($metaTitle === '' || $metaDescription === '') {
+            throw new \RuntimeException(__('general.catalog_ai_empty_response'));
+        }
+
+        return [
+            'meta_title' => $metaTitle,
+            'meta_description' => $metaDescription,
         ];
     }
 
@@ -297,6 +340,59 @@ Known attributes/specs:
 
 Return structured fields only as defined by the schema.
 PROMPT;
+    }
+
+    /**
+     * @param  array{
+     *     name: string,
+     *     en_name: string,
+     *     description: string,
+     *     category: string,
+     *     brand: string,
+     *     tags: list<string>,
+     *     attributes: array<string, string>
+     * }  $context
+     * @param  array{
+     *     meta_title?: string|null,
+     *     meta_description?: string|null
+     * }  $overrides
+     */
+    protected function buildSeoPrompt(array $context, array $overrides = []): string
+    {
+        $attributes = Collection::make($context['attributes'])
+            ->map(fn (string $value, string $key) => "- {$key}: {$value}")
+            ->implode("\n");
+
+        $tags = implode('، ', $context['tags']);
+        $currentMetaTitle = trim((string) ($overrides['meta_title'] ?? ''));
+        $currentMetaDescription = trim((string) ($overrides['meta_description'] ?? ''));
+        $description = Str::limit($context['description'], 400, '...');
+
+        return <<<PROMPT
+Generate SERP meta_title and meta_description for this Iranian shop product.
+
+Product name (Persian): {$context['name']}
+English name: {$context['en_name']}
+Brand: {$context['brand']}
+Category: {$context['category']}
+Tags: {$tags}
+Current meta_title: {$currentMetaTitle}
+Current meta_description: {$currentMetaDescription}
+Description excerpt: {$description}
+
+Known attributes/specs:
+{$attributes}
+
+Return structured fields only as defined by the schema.
+PROMPT;
+    }
+
+    protected function normalizeMetaText(string $value, int $maxLength): string
+    {
+        $value = trim(preg_replace('/\s+/u', ' ', strip_tags($value)) ?? '');
+        $value = trim($value, " \t\n\r\0\x0B\"'«»");
+
+        return Str::limit($value, $maxLength, '');
     }
 
     protected function buildSchemaPrompt(string $productKind, Category $category): string

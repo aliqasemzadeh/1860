@@ -183,19 +183,44 @@
                             <flux:error name="slug_fa" />
                         </flux:field>
 
-                        <flux:field>
-                            <flux:label>{{ __('general.meta_title') }}</flux:label>
-                            <flux:input wire:model="meta_title" type="text" maxlength="255" />
-                            <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_title_hint') }}</flux:text>
-                            <flux:error name="meta_title" />
-                        </flux:field>
+                        <div class="space-y-3 rounded-xl border border-dashed border-violet-300/70 bg-violet-50/50 p-3 dark:border-violet-700/60 dark:bg-violet-950/20">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <flux:heading size="sm">{{ __('general.catalog_ai_seo_section') }}</flux:heading>
+                                    <flux:text class="text-xs text-zinc-500">{{ __('general.catalog_ai_seo_hint') }}</flux:text>
+                                </div>
+                                <flux:tooltip content="{{ __('general.catalog_ai_seo_tooltip') }}">
+                                    <flux:button
+                                        type="button"
+                                        size="xs"
+                                        variant="primary"
+                                        color="violet"
+                                        icon="wand-sparkles"
+                                        icon:variant="outline"
+                                        wire:click="generateSeoWithAi"
+                                        wire:loading.attr="disabled"
+                                        wire:target="generateSeoWithAi"
+                                    >
+                                        <span wire:loading.remove wire:target="generateSeoWithAi">{{ __('general.catalog_ai_seo_generate') }}</span>
+                                        <span wire:loading wire:target="generateSeoWithAi">{{ __('general.catalog_ai_generating') }}</span>
+                                    </flux:button>
+                                </flux:tooltip>
+                            </div>
 
-                        <flux:field>
-                            <flux:label>{{ __('general.meta_description') }}</flux:label>
-                            <flux:textarea wire:model="meta_description" rows="3" maxlength="500" />
-                            <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_description_hint') }}</flux:text>
-                            <flux:error name="meta_description" />
-                        </flux:field>
+                            <flux:field>
+                                <flux:label>{{ __('general.meta_title') }}</flux:label>
+                                <flux:input wire:model="meta_title" type="text" maxlength="255" />
+                                <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_title_hint') }}</flux:text>
+                                <flux:error name="meta_title" />
+                            </flux:field>
+
+                            <flux:field>
+                                <flux:label>{{ __('general.meta_description') }}</flux:label>
+                                <flux:textarea wire:model="meta_description" rows="3" maxlength="500" />
+                                <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_description_hint') }}</flux:text>
+                                <flux:error name="meta_description" />
+                            </flux:field>
+                        </div>
 
                         <div class="grid grid-cols-3 gap-6">
                             <flux:field>

@@ -161,6 +161,60 @@ class Edit extends Component
         }
     }
 
+    public function generateSeoWithAi(CatalogAiService $catalogAi): void
+    {
+        if (! isset($this->product)) {
+            return;
+        }
+
+        if (blank($this->name)) {
+            Flux::toast(variant: 'danger', text: __('general.catalog_ai_name_required'));
+
+            return;
+        }
+
+        try {
+            $category = null;
+            if ($this->category_id) {
+                $selectedCategory = Category::query()
+                    ->with('main_category')
+                    ->find($this->category_id);
+
+                $category = collect([
+                    $selectedCategory?->main_category?->name,
+                    $selectedCategory?->name,
+                ])->filter()->implode(' / ');
+            }
+
+            $brand = $this->brand_id
+                ? Brand::query()->whereKey($this->brand_id)->value('name')
+                : null;
+
+            $generated = $catalogAi->generateProductSeo($this->product, [
+                'name' => $this->name,
+                'en_name' => $this->en_name,
+                'description' => $this->description,
+                'category' => $category,
+                'brand' => $brand,
+                'tags' => $this->tags,
+                'meta_title' => $this->meta_title,
+                'meta_description' => $this->meta_description,
+            ]);
+
+            $this->meta_title = $generated['meta_title'];
+            $this->meta_description = $generated['meta_description'];
+
+            Flux::toast(variant: 'success', text: __('general.catalog_ai_seo_generated'));
+        } catch (Throwable $exception) {
+            Log::warning('Catalog AI SEO generation failed', [
+                'product_id' => $this->product->id ?? null,
+                'message' => $exception->getMessage(),
+            ]);
+
+            Flux::toast(variant: 'danger', text: __('general.catalog_ai_seo_failed'));
+        }
+    }
+
     public function edit(): void
     {
         if (! isset($this->product)) {

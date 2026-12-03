@@ -3,6 +3,7 @@
 use App\Ai\Agents\CatalogAttributeSchema;
 use App\Ai\Agents\CatalogProductAttributes;
 use App\Ai\Agents\CatalogProductContent;
+use App\Ai\Agents\CatalogProductSeo;
 use App\Livewire\Panel\Shop\Product\Attributes as ProductAttributes;
 use App\Livewire\Panel\Shop\Product\Edit;
 use App\Models\Shop\Attribute;
@@ -127,6 +128,63 @@ test('product edit generateWithAi requires a product name', function () {
         ->set('name', '')
         ->call('generateWithAi')
         ->assertSet('description', $product->description);
+});
+
+test('catalog ai service returns structured product seo meta', function () {
+    CatalogProductSeo::fake([
+        [
+            'meta_title' => 'خرید پرینتر چندکاره جی پلاس GP-G323N',
+            'meta_description' => 'خرید پرینتر چندکاره جی پلاس مدل GP-G323N با قیمت روز، گارانتی معتبر و ارسال سریع.',
+        ],
+    ]);
+
+    $product = createCatalogAiProduct([
+        'name' => 'پرینتر چند کاره جی پلاس مدل Gplus GP-G323N',
+        'en_name' => 'Gplus GP-G323N Multifunction Printer',
+        'description' => '<p>پرینتر چندکاره مناسب خانه و دفتر.</p>',
+    ]);
+
+    $result = app(CatalogAiService::class)->generateProductSeo($product, [
+        'name' => $product->name,
+        'brand' => 'جی پلاس',
+        'category' => 'پرینتر',
+    ]);
+
+    expect($result['meta_title'])->toBe('خرید پرینتر چندکاره جی پلاس GP-G323N')
+        ->and($result['meta_description'])->toContain('GP-G323N');
+
+    CatalogProductSeo::assertPrompted(fn ($prompt) => $prompt->contains($product->name));
+});
+
+test('product edit generateSeoWithAi fills meta fields without saving', function () {
+    CatalogProductSeo::fake([
+        [
+            'meta_title' => 'خرید گوشی سامسونگ گلکسی',
+            'meta_description' => 'خرید گوشی سامسونگ با قیمت روز و ارسال سریع از فروشگاه.',
+        ],
+    ]);
+
+    $product = createCatalogAiProduct([
+        'meta_title' => 'عنوان قدیمی',
+        'meta_description' => 'توضیح قدیمی',
+    ]);
+
+    $user = User::create([
+        'mobile' => '0912'.random_int(1000000, 9999999),
+    ]);
+
+    Livewire::actingAs($user)
+        ->test(Edit::class)
+        ->call('assignData', $product->id)
+        ->assertSet('meta_title', 'عنوان قدیمی')
+        ->call('generateSeoWithAi')
+        ->assertSet('meta_title', 'خرید گوشی سامسونگ گلکسی')
+        ->assertSet('meta_description', 'خرید گوشی سامسونگ با قیمت روز و ارسال سریع از فروشگاه.');
+
+    $product->refresh();
+
+    expect($product->meta_title)->toBe('عنوان قدیمی')
+        ->and($product->meta_description)->toBe('توضیح قدیمی');
 });
 
 test('catalog ai can suggest and apply attribute schema to a category', function () {
