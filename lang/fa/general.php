@@ -715,7 +715,7 @@ return [
     'order_not_found' => 'سفارش یافت نشد.',
     'order_number' => 'شماره سفارش',
     'order_paid_admin_sms' => 'سفارش جدید :order_number به مبلغ :amount تومان ثبت شد.',
-    'order_paid_bale_message' => ":site\nپرداخت موفق\nشماره سفارش: :order_number\nمشتری: :customer\nمبلغ: :amount تومان\nاقلام:\n:items\n\n:url",
+    'order_paid_bale_message' => ":site\nپرداخت موفق\nشماره سفارش: :order_number\nمشتری: :customer\nموبایل: :mobile\nکد ملی: :national_code\nایمیل: :email\nآدرس: :address\nتماس ضروری: :emergency_contact\nمبلغ: :amount تومان\nاقلام:\n:items\n\n:url",
     'order_shipped' => 'سفارش با موفقیت ارسال شد.',
     'order_shipped_sms' => 'سفارش :order_number ارسال شد. کد رهگیری: :tracking_code',
     'order_status_cancelled' => 'لغو شده',

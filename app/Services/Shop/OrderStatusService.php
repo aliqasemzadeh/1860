@@ -135,6 +135,15 @@ class OrderStatusService
                 ?? '-';
         }
 
+        $addressParts = array_filter([
+            $order->shipping_province_name,
+            $order->shipping_city_name,
+            data_get($order->shipping_address, 'address'),
+            data_get($order->shipping_address, 'postal_code')
+                ? __('general.postal_code').': '.data_get($order->shipping_address, 'postal_code')
+                : null,
+        ]);
+
         $itemLines = $order->items
             ->take(5)
             ->map(fn ($item) => sprintf(
@@ -154,9 +163,14 @@ class OrderStatusService
             'site' => $siteTitle,
             'order_number' => $order->order_number,
             'customer' => $customer,
+            'mobile' => $order->user?->mobile ?: '-',
+            'national_code' => $order->user?->national_code ?: '-',
+            'email' => $order->user?->email ?: '-',
+            'address' => $addressParts ? implode(' | ', $addressParts) : '-',
+            'emergency_contact' => data_get($order->shipping_address, 'emergency_contact') ?: '-',
             'amount' => number_format((float) $order->total_amount),
             'items' => $itemLines->implode("\n") ?: '-',
-            'url' => route('order.view', ['id' => $order->id]),
+            'url' => route('panel.shop.order.view', ['id' => $order->id]),
         ]);
 
         dispatch(new SendBaleMessageJob($bale->chat_id, $message));

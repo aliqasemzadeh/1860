@@ -715,7 +715,7 @@ return [
     'order_not_found' => 'Order not found.',
     'order_number' => 'Order Number',
     'order_paid_admin_sms' => 'New order :order_number for :amount Toman.',
-    'order_paid_bale_message' => ":site\nPayment successful\nOrder: :order_number\nCustomer: :customer\nAmount: :amount Toman\nItems:\n:items\n\n:url",
+    'order_paid_bale_message' => ":site\nPayment successful\nOrder: :order_number\nCustomer: :customer\nMobile: :mobile\nNational code: :national_code\nEmail: :email\nAddress: :address\nEmergency contact: :emergency_contact\nAmount: :amount Toman\nItems:\n:items\n\n:url",
     'order_shipped' => 'Order shipped successfully.',
     'order_shipped_sms' => 'Order :order_number shipped. Tracking: :tracking_code',
     'order_status_cancelled' => 'Cancelled',

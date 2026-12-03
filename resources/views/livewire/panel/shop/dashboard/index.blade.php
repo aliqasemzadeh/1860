@@ -20,7 +20,6 @@
         <flux:separator variant="subtle" />
     </div>
 
-    <livewire:panel.shop.order.view />
     <livewire:panel.shop.order.ship />
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
@@ -121,7 +120,8 @@
                                     color="sky"
                                     icon="eye"
                                     icon:variant="outline"
-                                    wire:click="$dispatch('panel.shop.order.view.assign-data', { id: '{{ $order->id }}' })"
+                                    href="{{ route('panel.shop.order.view', $order) }}"
+                                    wire:navigate
                                 />
                             </flux:tooltip>
                         @endcan
@@ -177,7 +177,8 @@
                                         variant="primary"
                                         icon="eye"
                                         icon:variant="outline"
-                                        wire:click="$dispatch('panel.shop.order.view.assign-data', { id: '{{ $order->id }}' })"
+                                        href="{{ route('panel.shop.order.view', $order) }}"
+                                        wire:navigate
                                     />
                                 </flux:tooltip>
                             @endcan

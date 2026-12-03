@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Morilog\Jalali\Jalalian;
 
 class Order extends Model
 {
@@ -144,7 +145,7 @@ class Order extends Model
      */
     public static function generateOrderNumber(): string
     {
-        $year = now()->year;
+        $year = Jalalian::now()->getYear();
         $lastOrder = self::where('order_number', 'like', "ORD-{$year}-%")
             ->orderBy('order_number', 'desc')
             ->first();

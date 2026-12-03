@@ -38,7 +38,6 @@
         </div>
     </flux:card>
 
-    <livewire:panel.shop.order.view />
     <livewire:panel.shop.order.ship />
 
     <flux:table :paginate="$this->orders">
@@ -82,7 +81,7 @@
                 <flux:table.cell class="whitespace-nowrap">
                     <div class="flex items-center gap-2">
                         <flux:tooltip content="{{ __('general.view_order') }}">
-                            <flux:button size="xs" variant="primary" icon="eye" icon:variant="outline" wire:click="$dispatch('panel.shop.order.view.assign-data', { id: '{{ $order->id }}' })" />
+                            <flux:button size="xs" variant="primary" icon="eye" icon:variant="outline" href="{{ route('panel.shop.order.view', $order) }}" wire:navigate />
                         </flux:tooltip>
                         @if ($order->status === 'processing' && $order->paid_at)
                             <flux:tooltip content="{{ __('general.ship_order') }}">

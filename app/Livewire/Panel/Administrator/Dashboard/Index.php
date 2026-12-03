@@ -100,28 +100,34 @@ class Index extends Component
     #[Computed]
     public function latestUsers(): Collection
     {
-        return User::query()
-            ->with('roles:id,name')
-            ->latest()
-            ->limit(5)
-            ->get();
+        return Cache::remember('panel.administrator.dashboard.latest_users', 60, function () {
+            return User::query()
+                ->with('roles:id,name')
+                ->latest()
+                ->limit(5)
+                ->get();
+        });
     }
 
     #[Computed]
     public function recentCommands(): Collection
     {
-        return CommandLog::query()
-            ->latest()
-            ->limit(5)
-            ->get();
+        return Cache::remember('panel.administrator.dashboard.recent_commands', 60, function () {
+            return CommandLog::query()
+                ->latest()
+                ->limit(5)
+                ->get();
+        });
     }
 
     #[Computed]
     public function runningCommands(): int
     {
-        return CommandLog::query()
-            ->where('status', 'running')
-            ->count();
+        return Cache::remember('panel.administrator.dashboard.running_commands', 60, function () {
+            return CommandLog::query()
+                ->where('status', 'running')
+                ->count();
+        });
     }
 
     #[Computed]
@@ -146,6 +152,9 @@ class Index extends Component
 
         Cache::forget('panel.administrator.dashboard.stats');
         Cache::forget('panel.administrator.dashboard.backups');
+        Cache::forget('panel.administrator.dashboard.latest_users');
+        Cache::forget('panel.administrator.dashboard.recent_commands');
+        Cache::forget('panel.administrator.dashboard.running_commands');
 
         unset(
             $this->stats,
