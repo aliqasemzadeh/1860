@@ -204,6 +204,10 @@ class Edit extends Component
             $this->meta_title = $generated['meta_title'];
             $this->meta_description = $generated['meta_description'];
 
+            if ($generated['tags'] !== []) {
+                $this->tags = $generated['tags'];
+            }
+
             Flux::toast(variant: 'success', text: __('general.catalog_ai_seo_generated'));
         } catch (Throwable $exception) {
             Log::warning('Catalog AI SEO generation failed', [

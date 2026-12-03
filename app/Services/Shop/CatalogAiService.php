@@ -71,7 +71,7 @@ class CatalogAiService
     }
 
     /**
-     * Generate SERP meta title/description for a product draft.
+     * Generate SERP meta title/description and SEO tags for a product draft.
      * Does not persist anything — caller should preview then save manually.
      *
      * @param  array{
@@ -85,7 +85,7 @@ class CatalogAiService
      *     meta_description?: string|null,
      *     attributes?: array<string, string>|null
      * }  $overrides
-     * @return array{meta_title: string, meta_description: string}
+     * @return array{meta_title: string, meta_description: string, tags: list<string>}
      *
      * @throws Throwable
      */
@@ -101,14 +101,16 @@ class CatalogAiService
 
         $metaTitle = $this->normalizeMetaText((string) ($response['meta_title'] ?? ''), 70);
         $metaDescription = $this->normalizeMetaText((string) ($response['meta_description'] ?? ''), 170);
+        $tags = $this->normalizeTags($response['tags'] ?? []);
 
-        if ($metaTitle === '' || $metaDescription === '') {
+        if ($metaTitle === '' || $metaDescription === '' || $tags === []) {
             throw new \RuntimeException(__('general.catalog_ai_empty_response'));
         }
 
         return [
             'meta_title' => $metaTitle,
             'meta_description' => $metaDescription,
+            'tags' => $tags,
         ];
     }
 

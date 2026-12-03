@@ -135,6 +135,7 @@ test('catalog ai service returns structured product seo meta', function () {
         [
             'meta_title' => 'خرید پرینتر چندکاره جی پلاس GP-G323N',
             'meta_description' => 'خرید پرینتر چندکاره جی پلاس مدل GP-G323N با قیمت روز، گارانتی معتبر و ارسال سریع.',
+            'tags' => ['پرینتر جی پلاس', 'GP-G323N', 'پرینتر چندکاره', 'پرینتر اداری'],
         ],
     ]);
 
@@ -151,7 +152,8 @@ test('catalog ai service returns structured product seo meta', function () {
     ]);
 
     expect($result['meta_title'])->toBe('خرید پرینتر چندکاره جی پلاس GP-G323N')
-        ->and($result['meta_description'])->toContain('GP-G323N');
+        ->and($result['meta_description'])->toContain('GP-G323N')
+        ->and($result['tags'])->toBe(['پرینتر جی پلاس', 'GP-G323N', 'پرینتر چندکاره', 'پرینتر اداری']);
 
     CatalogProductSeo::assertPrompted(fn ($prompt) => $prompt->contains($product->name));
 });
@@ -161,6 +163,7 @@ test('product edit generateSeoWithAi fills meta fields without saving', function
         [
             'meta_title' => 'خرید گوشی سامسونگ گلکسی',
             'meta_description' => 'خرید گوشی سامسونگ با قیمت روز و ارسال سریع از فروشگاه.',
+            'tags' => ['گوشی سامسونگ', 'گلکسی', 'موبایل'],
         ],
     ]);
 
@@ -168,6 +171,7 @@ test('product edit generateSeoWithAi fills meta fields without saving', function
         'meta_title' => 'عنوان قدیمی',
         'meta_description' => 'توضیح قدیمی',
     ]);
+    $product->syncTags(['قدیمی']);
 
     $user = User::create([
         'mobile' => '0912'.random_int(1000000, 9999999),
@@ -177,14 +181,17 @@ test('product edit generateSeoWithAi fills meta fields without saving', function
         ->test(Edit::class)
         ->call('assignData', $product->id)
         ->assertSet('meta_title', 'عنوان قدیمی')
+        ->assertSet('tags', ['قدیمی'])
         ->call('generateSeoWithAi')
         ->assertSet('meta_title', 'خرید گوشی سامسونگ گلکسی')
-        ->assertSet('meta_description', 'خرید گوشی سامسونگ با قیمت روز و ارسال سریع از فروشگاه.');
+        ->assertSet('meta_description', 'خرید گوشی سامسونگ با قیمت روز و ارسال سریع از فروشگاه.')
+        ->assertSet('tags', ['گوشی سامسونگ', 'گلکسی', 'موبایل']);
 
     $product->refresh();
 
     expect($product->meta_title)->toBe('عنوان قدیمی')
-        ->and($product->meta_description)->toBe('توضیح قدیمی');
+        ->and($product->meta_description)->toBe('توضیح قدیمی')
+        ->and($product->tags->pluck('name')->all())->toBe(['قدیمی']);
 });
 
 test('catalog ai can suggest and apply attribute schema to a category', function () {
