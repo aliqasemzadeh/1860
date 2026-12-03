@@ -24,6 +24,18 @@ class ProductAttributeValue extends Model
         'value_json' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        $forget = function (self $model): void {
+            if ($model->product_id) {
+                Product::forgetViewCache((int) $model->product_id);
+            }
+        };
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /**
      * Get the product that owns the attribute value.
      */
