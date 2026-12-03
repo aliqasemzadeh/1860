@@ -27,6 +27,10 @@ class Create extends Component
 
     public ?string $description = null;
 
+    public ?string $meta_title = null;
+
+    public ?string $meta_description = null;
+
     public string $slug = '';
 
     public string $slug_fa = '';
@@ -70,6 +74,8 @@ class Create extends Component
             'name' => ['required', 'string', 'max:255'],
             'en_name' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
             'tags' => ['nullable', 'array'],
             'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:products,slug'],
             'slug_fa' => ['required', 'string', 'max:255', 'unique:products,slug_fa'],
@@ -90,6 +96,7 @@ class Create extends Component
         // Validate that either file or selectedImageUrl is provided
         if (! $this->file && ! $this->selectedImageUrl) {
             Flux::toast(variant: 'warning', text: __('general.file_or_image_required'));
+
             return;
         }
 
@@ -130,6 +137,8 @@ class Create extends Component
             'name' => $validated['name'],
             'en_name' => $validated['en_name'],
             'description' => $validated['description'] ?? null,
+            'meta_title' => filled($validated['meta_title'] ?? null) ? trim((string) $validated['meta_title']) : null,
+            'meta_description' => filled($validated['meta_description'] ?? null) ? trim((string) $validated['meta_description']) : null,
             'slug' => $validated['slug'],
             'slug_fa' => $validated['slug_fa'],
             'file_path' => $filePath,
@@ -143,14 +152,14 @@ class Create extends Component
             'unit_id' => $validated['unit_id'],
         ]);
 
-        if (!empty($this->tags)) {
+        if (! empty($this->tags)) {
             $product->attachTags($this->tags);
         }
 
         Flux::modal('panel.shop.product.create.modal')->close();
         $this->dispatch('panel.shop.product.index.render');
         Flux::toast(variant: 'success', text: __('general.product_created'));
-        $this->reset(['name', 'en_name', 'description', 'tags', 'slug', 'slug_fa', 'file', 'selectedImageUrl', 'weight', 'x_dimension', 'y_dimension', 'z_dimension', 'category_id', 'brand_id', 'unit_id', 'category_search', 'brand_search', 'unit_search']);
+        $this->reset(['name', 'en_name', 'description', 'meta_title', 'meta_description', 'tags', 'slug', 'slug_fa', 'file', 'selectedImageUrl', 'weight', 'x_dimension', 'y_dimension', 'z_dimension', 'category_id', 'brand_id', 'unit_id', 'category_search', 'brand_search', 'unit_search']);
     }
 
     public function removeFile(): void
@@ -215,7 +224,7 @@ class Create extends Component
         $categories = $query->get(['id', 'name', 'main_category_id']);
 
         // If a category is selected but not in the filtered results, include it
-        if ($this->category_id && !$categories->contains('id', $this->category_id)) {
+        if ($this->category_id && ! $categories->contains('id', $this->category_id)) {
             $selectedCategory = Category::with('main_category')
                 ->where('id', $this->category_id)
                 ->where('main_category_id', '!=', 0)
@@ -240,7 +249,7 @@ class Create extends Component
         $brands = $query->get(['id', 'name']);
 
         // If a brand is selected but not in the filtered results, include it
-        if ($this->brand_id && !$brands->contains('id', $this->brand_id)) {
+        if ($this->brand_id && ! $brands->contains('id', $this->brand_id)) {
             $selectedBrand = Brand::where('id', $this->brand_id)->first(['id', 'name']);
 
             if ($selectedBrand) {
@@ -262,7 +271,7 @@ class Create extends Component
         $units = $query->get(['id', 'name']);
 
         // If a unit is selected but not in the filtered results, include it
-        if ($this->unit_id && !$units->contains('id', $this->unit_id)) {
+        if ($this->unit_id && ! $units->contains('id', $this->unit_id)) {
             $selectedUnit = Unit::where('id', $this->unit_id)->first(['id', 'name']);
 
             if ($selectedUnit) {

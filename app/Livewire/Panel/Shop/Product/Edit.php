@@ -36,6 +36,10 @@ class Edit extends Component
 
     public ?string $description = null;
 
+    public ?string $meta_title = null;
+
+    public ?string $meta_description = null;
+
     public string $slug = '';
 
     public string $slug_fa = '';
@@ -79,6 +83,8 @@ class Edit extends Component
         $this->name = (string) $this->product->name;
         $this->en_name = (string) $this->product->en_name;
         $this->description = $this->product->description;
+        $this->meta_title = $this->product->meta_title;
+        $this->meta_description = $this->product->meta_description;
         $this->tags = $this->product->tags->pluck('name')->toArray();
         $this->slug = (string) $this->product->slug;
         $this->slug_fa = (string) $this->product->slug_fa;
@@ -165,6 +171,8 @@ class Edit extends Component
             'name' => ['required', 'string', 'max:255'],
             'en_name' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
             'tags' => ['nullable', 'array'],
             'slug' => ['required', 'string', 'max:255', 'alpha_dash', Rule::unique('products', 'slug')->ignore($this->product)],
             'slug_fa' => ['required', 'string', 'max:255', Rule::unique('products', 'slug_fa')->ignore($this->product)],
@@ -182,6 +190,8 @@ class Edit extends Component
             'name' => $validated['name'],
             'en_name' => $validated['en_name'],
             'description' => $validated['description'] ?? null,
+            'meta_title' => filled($validated['meta_title'] ?? null) ? trim((string) $validated['meta_title']) : null,
+            'meta_description' => filled($validated['meta_description'] ?? null) ? trim((string) $validated['meta_description']) : null,
             'slug' => $validated['slug'],
             'slug_fa' => $validated['slug_fa'],
             'weight' => $validated['weight'],
@@ -227,6 +237,7 @@ class Edit extends Component
     {
         if (! isset($this->product) || ! $this->product->file_path) {
             Flux::toast(variant: 'danger', text: __('general.image_not_found'));
+
             return;
         }
 
@@ -234,13 +245,14 @@ class Edit extends Component
 
         if (! file_exists($originalPath)) {
             Flux::toast(variant: 'danger', text: __('general.file_not_found'));
+
             return;
         }
 
         try {
             // Create output path with PNG extension
             $pathInfo = pathinfo($originalPath);
-            $outputPath = $pathInfo['dirname'] . DIRECTORY_SEPARATOR . $pathInfo['filename'] . '.png';
+            $outputPath = $pathInfo['dirname'].DIRECTORY_SEPARATOR.$pathInfo['filename'].'.png';
 
             // Run removebg.js script
             $scriptPath = base_path('removebg.js');
@@ -268,10 +280,10 @@ class Edit extends Component
 
             // Update database with new file path and name
             $pathInfoDb = pathinfo($this->product->file_path);
-            $newFilePath = $pathInfoDb['dirname'] . '/' . $pathInfoDb['filename'] . '.png';
+            $newFilePath = $pathInfoDb['dirname'].'/'.$pathInfoDb['filename'].'.png';
 
             $pathInfoName = pathinfo($this->product->file_name);
-            $newFileName = $pathInfoName['filename'] . '.png';
+            $newFileName = $pathInfoName['filename'].'.png';
 
             $this->product->update([
                 'file_path' => $newFilePath,
@@ -281,7 +293,7 @@ class Edit extends Component
             $this->product->refresh();
             Flux::toast(variant: 'success', text: __('general.background_removed'));
         } catch (\Exception $e) {
-            Flux::toast(variant: 'danger', text: __('general.error_processing_image') . ': ' . $e->getMessage());
+            Flux::toast(variant: 'danger', text: __('general.error_processing_image').': '.$e->getMessage());
         }
     }
 
@@ -320,7 +332,7 @@ class Edit extends Component
         $categories = $query->get(['id', 'name', 'main_category_id']);
 
         // If a category is selected but not in the filtered results, include it
-        if ($this->category_id && !$categories->contains('id', $this->category_id)) {
+        if ($this->category_id && ! $categories->contains('id', $this->category_id)) {
             $selectedCategory = Category::with('main_category')
                 ->where('id', $this->category_id)
                 ->where('main_category_id', '!=', 0)
@@ -345,7 +357,7 @@ class Edit extends Component
         $brands = $query->get(['id', 'name']);
 
         // If a brand is selected but not in the filtered results, include it
-        if ($this->brand_id && !$brands->contains('id', $this->brand_id)) {
+        if ($this->brand_id && ! $brands->contains('id', $this->brand_id)) {
             $selectedBrand = Brand::where('id', $this->brand_id)->first(['id', 'name']);
 
             if ($selectedBrand) {
@@ -367,7 +379,7 @@ class Edit extends Component
         $units = $query->get(['id', 'name']);
 
         // If a unit is selected but not in the filtered results, include it
-        if ($this->unit_id && !$units->contains('id', $this->unit_id)) {
+        if ($this->unit_id && ! $units->contains('id', $this->unit_id)) {
             $selectedUnit = Unit::where('id', $this->unit_id)->first(['id', 'name']);
 
             if ($selectedUnit) {

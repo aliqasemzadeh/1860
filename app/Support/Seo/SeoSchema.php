@@ -99,10 +99,10 @@ class SeoSchema
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'Product',
-            'name' => implode(' ', array_filter([$product->name, $product->en_name])),
+            'name' => self::productName($product),
             'description' => $description,
             'sku' => (string) ($product->sku ?? $product->id),
-            'mpn' => (string) ($product->sku ?? $product->id),
+            'mpn' => self::productMpn($product),
             'url' => $canonicalUrl,
         ];
 
@@ -306,5 +306,31 @@ class SeoSchema
             'url' => route('contact.index'),
             'mainEntity' => $organization,
         ];
+    }
+
+    public static function productName(Product $product): string
+    {
+        $name = trim((string) $product->name);
+
+        if ($name !== '') {
+            return $name;
+        }
+
+        return trim((string) $product->en_name);
+    }
+
+    public static function productMpn(Product $product): string
+    {
+        $enName = trim((string) $product->en_name);
+
+        if ($enName !== '' && preg_match('/\b([A-Z]{1,12}[- ]?[A-Z]?\d{2,}[A-Z0-9-]*)\b/i', $enName, $matches)) {
+            return strtoupper(str_replace(' ', '-', $matches[1]));
+        }
+
+        if ($enName !== '') {
+            return $enName;
+        }
+
+        return (string) ($product->sku ?? $product->id);
     }
 }

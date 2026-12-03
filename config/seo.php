@@ -18,7 +18,14 @@ return [
 
     'locale' => 'fa_IR',
 
+    'title_limit' => 60,
+
     'description_limit' => 160,
+
+    /*
+    | Schema.org Product description can be longer than the SERP meta snippet.
+    */
+    'schema_description_limit' => 5000,
 
     'per_page' => [
         'home' => 24,

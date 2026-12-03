@@ -5,6 +5,7 @@ namespace App\Models\Shop;
 use App\Models\Content\Post;
 use App\Services\Shop\SitemapService;
 use Binafy\LaravelCart\Cartable;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,8 @@ class Product extends Model implements Cartable
         'name',
         'en_name',
         'description',
+        'meta_title',
+        'meta_description',
         'slug',
         'slug_fa',
         'file_path',
@@ -152,7 +155,7 @@ class Product extends Model implements Cartable
     /**
      * Correlated subquery selecting a column from the product's default price row.
      */
-    protected function defaultPriceColumnSubquery(string|\Illuminate\Contracts\Database\Query\Expression $column): QueryBuilder
+    protected function defaultPriceColumnSubquery(string|Expression $column): QueryBuilder
     {
         return DB::table('product_prices')
             ->select($column)
@@ -282,7 +285,7 @@ class Product extends Model implements Cartable
             return null;
         }
 
-        /** @var \App\Models\Shop\ProductPrice|null $record */
+        /** @var ProductPrice|null $record */
         $record = $default['record'] ?? null;
 
         return $record?->price;
@@ -299,7 +302,7 @@ class Product extends Model implements Cartable
             return null;
         }
 
-        /** @var \App\Models\Shop\ProductPrice|null $record */
+        /** @var ProductPrice|null $record */
         $record = $default['record'] ?? null;
 
         return $record?->sale_price;
@@ -378,7 +381,7 @@ class Product extends Model implements Cartable
      * - در غیر این صورت آخرین قیمت ثبت‌شده انتخاب می‌شود.
      * - اگر quantity برابر 0 بود، «این محصول موجود نیست» برگردانده می‌شود.
      *
-     * @return array{record: (\App\Models\Shop\ProductPrice|null), available: bool, message: (string|null)}
+     * @return array{record: (ProductPrice|null), available: bool, message: (string|null)}
      */
     public function getDefaultPriceAttribute(): array
     {

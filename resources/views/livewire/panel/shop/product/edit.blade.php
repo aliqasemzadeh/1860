@@ -183,6 +183,20 @@
                             <flux:error name="slug_fa" />
                         </flux:field>
 
+                        <flux:field>
+                            <flux:label>{{ __('general.meta_title') }}</flux:label>
+                            <flux:input wire:model="meta_title" type="text" maxlength="255" />
+                            <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_title_hint') }}</flux:text>
+                            <flux:error name="meta_title" />
+                        </flux:field>
+
+                        <flux:field>
+                            <flux:label>{{ __('general.meta_description') }}</flux:label>
+                            <flux:textarea wire:model="meta_description" rows="3" maxlength="500" />
+                            <flux:text class="mt-1 text-xs text-zinc-500">{{ __('general.meta_description_hint') }}</flux:text>
+                            <flux:error name="meta_description" />
+                        </flux:field>
+
                         <div class="grid grid-cols-3 gap-6">
                             <flux:field>
                                 <flux:label>{{ __('general.x_dimension') }}</flux:label>

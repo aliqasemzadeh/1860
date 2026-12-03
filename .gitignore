@@ -24,3 +24,6 @@ Homestead.yaml
 Thumbs.db
 rr
 .rr.yaml
+
+# EnvKit — never commit .env backups (they contain secrets)
+.env.bkp*

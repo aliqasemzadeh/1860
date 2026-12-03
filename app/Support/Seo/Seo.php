@@ -145,17 +145,9 @@ class Seo
      */
     public static function product(Product $product, ?ProductPrice $price, iterable $images): self
     {
-        $title = implode(' - ', array_filter([
-            $product->name,
-            $product->en_name,
-            $product->category?->name,
-            $product->brand?->name,
-        ]));
-
-        $description = self::clean(
-            strip_tags((string) ($product->description ?: implode(' ', array_filter([$product->name, $product->en_name])))),
-            (int) config('seo.description_limit', 160)
-        );
+        $title = self::productTitle($product);
+        $description = self::productMetaDescription($product);
+        $schemaDescription = self::productSchemaDescription($product);
 
         $keywords = $product->tags->pluck('name')->implode(', ');
         if (empty($keywords)) {
@@ -224,11 +216,72 @@ class Seo
             type: 'product',
             noindex: ! $product->is_active,
             schemas: [
-                SeoSchema::product($product, $price, $images, $description),
+                SeoSchema::product($product, $price, $images, $schemaDescription),
                 SeoSchema::breadcrumbs($crumbs),
             ],
             meta: $meta,
         );
+    }
+
+    public static function productTitle(Product $product): string
+    {
+        if (filled($product->meta_title)) {
+            return self::clean((string) $product->meta_title);
+        }
+
+        $name = trim((string) $product->name);
+        $brand = trim((string) ($product->brand?->name ?? ''));
+
+        if ($brand !== '' && $name !== '' && ! Str::contains($name, $brand)) {
+            return self::clean($name.' - '.$brand);
+        }
+
+        return self::clean($name !== '' ? $name : (string) $product->en_name);
+    }
+
+    public static function productMetaDescription(Product $product): string
+    {
+        $limit = (int) config('seo.description_limit', 160);
+
+        if (filled($product->meta_description)) {
+            return self::clean((string) $product->meta_description, $limit);
+        }
+
+        return self::clean(self::productPlainDescription($product), $limit);
+    }
+
+    public static function productSchemaDescription(Product $product): string
+    {
+        $limit = (int) config('seo.schema_description_limit', 5000);
+
+        if (filled($product->meta_description)) {
+            $meta = self::clean((string) $product->meta_description);
+            $body = self::clean(self::productPlainDescription($product));
+
+            if ($body !== '' && ! Str::startsWith($body, $meta)) {
+                return self::clean(trim($meta.' '.$body), $limit);
+            }
+
+            return self::clean($body !== '' ? $body : $meta, $limit);
+        }
+
+        return self::clean(self::productPlainDescription($product), $limit);
+    }
+
+    public static function productPlainDescription(Product $product): string
+    {
+        $fromBody = trim(strip_tags((string) $product->description));
+
+        if ($fromBody !== '') {
+            return $fromBody;
+        }
+
+        return implode(' ', array_filter([
+            $product->name,
+            $product->en_name,
+            $product->category?->name,
+            $product->brand?->name,
+        ]));
     }
 
     /**
@@ -293,11 +346,18 @@ class Seo
     {
         $cleaned = trim(preg_replace('/\s+/u', ' ', (string) $text) ?? '');
 
-        if ($limit !== null) {
-            return Str::limit($cleaned, $limit, '...');
+        if ($limit === null || $cleaned === '' || mb_strlen($cleaned) <= $limit) {
+            return $cleaned;
         }
 
-        return $cleaned;
+        $truncated = mb_substr($cleaned, 0, $limit);
+        $breakAt = mb_strrpos($truncated, ' ');
+
+        if ($breakAt !== false && $breakAt >= (int) ($limit * 0.6)) {
+            $truncated = mb_substr($truncated, 0, $breakAt);
+        }
+
+        return rtrim($truncated, " \t\n\r\0\x0B.,;:،؛-").'...';
     }
 
     protected static function defaultImage(GeneralSettings $general): ?string

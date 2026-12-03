@@ -5,6 +5,7 @@ use App\Models\Shop\Category;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductPrice;
 use App\Models\Shop\Unit;
+use App\Support\Seo\Seo;
 use App\Support\Seo\SeoSchema;
 use Illuminate\Support\Facades\Blade;
 
@@ -222,4 +223,58 @@ test('seo schema omits offers when product price is zero', function () {
     $schema = SeoSchema::product($product, $price, [], 'Zero price description');
 
     expect($schema)->not->toHaveKey('offers');
+});
+
+test('seo product prefers editable meta title and description', function () {
+    $brand = Brand::create(['name' => 'جی پلاس', 'slug' => 'gplus', 'slug_fa' => 'gplus-fa']);
+    $product = createTestProduct([
+        'name' => 'پرینتر چند کاره جی پلاس مدل Gplus GP-G323N',
+        'en_name' => 'Gplus GP-G323N Multifunction Printer',
+        'description' => '<p>'.str_repeat('متن توضیحات محصول برای تست سئو. ', 20).'</p>',
+        'meta_title' => 'خرید پرینتر چندکاره جی پلاس GP-G323N',
+        'meta_description' => 'خرید پرینتر چندکاره جی پلاس مدل GP-G323N با قیمت روز، گارانتی معتبر و ارسال سریع.',
+        'brand_id' => $brand->id,
+    ]);
+    $product->load('brand', 'category', 'tags');
+
+    $price = ProductPrice::create([
+        'product_id' => $product->id,
+        'price' => 34700000,
+        'quantity' => 3,
+        'is_default' => 1,
+    ]);
+
+    $seo = Seo::product($product, $price, []);
+
+    expect($seo->title)->toBe('خرید پرینتر چندکاره جی پلاس GP-G323N')
+        ->and($seo->description)->toBe('خرید پرینتر چندکاره جی پلاس مدل GP-G323N با قیمت روز، گارانتی معتبر و ارسال سریع.')
+        ->and($seo->schemas[0]['mpn'])->toBe('GP-G323N')
+        ->and($seo->schemas[0]['name'])->toBe('پرینتر چند کاره جی پلاس مدل Gplus GP-G323N')
+        ->and(mb_strlen($seo->schemas[0]['description']))->toBeGreaterThan(160);
+});
+
+test('seo product title falls back to short name without duplicate brand and en name', function () {
+    $brand = Brand::create(['name' => 'جی پلاس', 'slug' => 'gplus-2', 'slug_fa' => 'gplus-2-fa']);
+    $product = createTestProduct([
+        'name' => 'پرینتر چند کاره جی پلاس مدل Gplus GP-G323N',
+        'en_name' => 'Gplus GP-G323N Multifunction Printer',
+        'brand_id' => $brand->id,
+    ]);
+    $product->load('brand', 'category', 'tags');
+
+    $seo = Seo::product($product, null, []);
+
+    expect($seo->title)->toBe('پرینتر چند کاره جی پلاس مدل Gplus GP-G323N')
+        ->and($seo->title)->not->toContain('Multifunction Printer');
+});
+
+test('seo clean truncates on word boundaries', function () {
+    $text = 'پرینتر چندکاره جی پلاس مدل GP-G323N برای انجام امور چاپ و اسکن اسناد در خانه یا محیط کار قابل بررسی است';
+
+    $cleaned = Seo::clean($text, 60);
+
+    expect($cleaned)->toEndWith('...')
+        ->and(mb_strlen($cleaned))->toBeLessThanOrEqual(63)
+        ->and($cleaned)->toContain('پرینتر چندکاره')
+        ->and($cleaned)->not->toContain('بررسی است');
 });
