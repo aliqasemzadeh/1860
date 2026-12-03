@@ -9,6 +9,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -60,6 +61,11 @@ class Create extends Component
 
     public array $tags = [];
 
+    public function mount(): void
+    {
+        $this->authorize('shop_product_create');
+    }
+
     public function updatedName(string $value): void
     {
         $this->slug = Str::slug($value);
@@ -68,6 +74,8 @@ class Create extends Component
 
     public function create(): void
     {
+        $this->authorize('shop_product_create');
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'en_name' => ['nullable', 'string', 'max:255'],
@@ -154,10 +162,8 @@ class Create extends Component
             $product->attachTags($this->tags);
         }
 
-        Flux::modal('panel.shop.product.create.modal')->close();
-        $this->dispatch('panel.shop.product.index.render');
         Flux::toast(variant: 'success', text: __('general.product_created'));
-        $this->reset(['name', 'en_name', 'description', 'meta_title', 'meta_description', 'tags', 'slug', 'slug_fa', 'file', 'selectedImageUrl', 'weight', 'x_dimension', 'y_dimension', 'z_dimension', 'category_id', 'brand_id', 'unit_id', 'category_search', 'brand_search', 'unit_search']);
+        $this->redirect(route('panel.shop.product.edit', ['id' => $product->id]), navigate: true);
     }
 
     public function removeFile(): void
@@ -173,12 +179,6 @@ class Create extends Component
     {
         $this->selectedImageUrl = null;
         Flux::toast(variant: 'success', text: __('general.image_removed'));
-    }
-
-    #[On('panel.shop.product.create.open')]
-    public function openModal(): void
-    {
-        Flux::modal('panel.shop.product.create.modal')->show();
     }
 
     #[On('panel.shop.product.create.image-selected')]
@@ -217,8 +217,11 @@ class Create extends Component
         unset($this->units);
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_create');
+
         return view('livewire.panel.shop.product.create');
     }
 }

@@ -9,6 +9,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -18,36 +19,26 @@ class ProductImages extends Component
 {
     use WithFileUploads;
 
-    public ?Product $product = null;
+    public Product $product;
 
-    public ?int $productId = null;
+    public int $productId;
 
     #[Validate(['images.*' => 'image|max:10240'])] // 10MB Max per image
     public array $images = [];
 
-    #[On('panel.shop.product.images.assign-data')]
-    public function assignData($id): void
+    public function mount(int $id): void
     {
+        $this->authorize('shop_product_images_manage');
+
         $this->product = Product::with('images')->findOrFail($id);
         $this->productId = $this->product->id;
-        $this->images = [];
-        Flux::modal('panel.shop.product.images.modal')->show();
     }
 
     #[On('panel.shop.product.images.refresh')]
     public function refresh(): void
     {
-        if ($this->product) {
-            $this->product->refresh();
-            $this->product->load('images');
-        }
-    }
-
-    public function openWizard(): void
-    {
-        if ($this->product) {
-            $this->dispatch('panel.shop.product.images.wizard.assign-data', id: $this->product->id);
-        }
+        $this->product->refresh();
+        $this->product->load('images');
     }
 
     public function removeImage(int $index): void
@@ -188,8 +179,11 @@ class ProductImages extends Component
         Flux::toast(variant: 'success', text: __('general.images_added'));
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_images_manage');
+
         return view('livewire.panel.shop.product.product-images');
     }
 }

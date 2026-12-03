@@ -7,7 +7,7 @@ use App\Imports\ProductsImport;
 use App\Services\Shop\ProductImageSeoService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\On;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Maatwebsite\Excel\Facades\Excel;
@@ -19,14 +19,15 @@ class Import extends Component
 
     public $file = null;
 
-    #[On('panel.shop.product.import.open')]
-    public function openModal(): void
+    public function mount(): void
     {
-        Flux::modal('panel.shop.product.import.modal')->show();
+        $this->authorize('shop_product_import');
     }
 
     public function downloadTemplate(): BinaryFileResponse
     {
+        $this->authorize('shop_product_import');
+
         return Excel::download(
             new ProductsImportTemplateExport,
             'products-import-template.xlsx'
@@ -35,6 +36,8 @@ class Import extends Component
 
     public function import(): void
     {
+        $this->authorize('shop_product_import');
+
         $this->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
         ], [
@@ -48,9 +51,7 @@ class Import extends Component
 
         Excel::import($importer, $path);
 
-        Flux::modal('panel.shop.product.import.modal')->close();
         $this->reset('file');
-        $this->dispatch('panel.shop.product.index.render');
 
         if ($importer->created > 0) {
             Flux::toast(
@@ -83,10 +84,15 @@ class Import extends Component
         if ($importer->created === 0 && $importer->updated === 0 && $importer->unchanged === 0 && $importer->skipped === 0) {
             Flux::toast(variant: 'danger', text: __('general.products_import_empty'));
         }
+
+        $this->redirect(route('panel.shop.product.index'), navigate: true);
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_import');
+
         return view('livewire.panel.shop.product.import');
     }
 }

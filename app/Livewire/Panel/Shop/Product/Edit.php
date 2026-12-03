@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -26,9 +27,9 @@ class Edit extends Component
     use HasShopSelectOptions;
     use WithFileUploads;
 
-    public ?ProductModel $product = null;
+    public ProductModel $product;
 
-    public ?int $id = null;
+    public int $id;
 
     public string $name = '';
 
@@ -75,9 +76,10 @@ class Edit extends Component
         $this->slug_fa = slug_fa($value);
     }
 
-    #[On('panel.shop.product.edit.assign-data')]
-    public function assignData($id): void
+    public function mount(int $id): void
     {
+        $this->authorize('shop_product_edit');
+
         $this->product = ProductModel::findOrFail($id);
         $this->id = $this->product->id;
         $this->name = (string) $this->product->name;
@@ -95,12 +97,6 @@ class Edit extends Component
         $this->category_id = $this->product->category_id;
         $this->brand_id = $this->product->brand_id;
         $this->unit_id = $this->product->unit_id;
-        $this->file = null;
-        $this->category_search = '';
-        $this->brand_search = '';
-        $this->unit_search = '';
-        unset($this->categories, $this->brands, $this->units);
-        Flux::modal('panel.shop.product.edit.modal')->show();
     }
 
     public function generateWithAi(CatalogAiService $catalogAi): void
@@ -277,9 +273,8 @@ class Edit extends Component
 
         $this->product->fill($updateData)->save();
         $this->product->syncTags($this->tags);
+        $this->product->refresh();
 
-        $this->dispatch('panel.shop.product.index.render');
-        Flux::modal('panel.shop.product.edit.modal')->close();
         Flux::toast(variant: 'success', text: __('general.product_updated'));
     }
 
@@ -380,8 +375,11 @@ class Edit extends Component
         unset($this->units);
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_edit');
+
         return view('livewire.panel.shop.product.edit');
     }
 }

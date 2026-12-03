@@ -10,78 +10,77 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 class Colors extends Component
 {
-    public ?Product $product = null;
+    public Product $product;
 
-    public ?int $productId = null;
+    public int $productId;
 
     public string $colorSearch = '';
 
     public ?int $selectedColorId = null;
 
-    #[On('panel.shop.product.colors.assign-data')]
-    public function assignData($id): void
+    public function mount(int $id): void
     {
+        $this->authorize('shop_product_colors_manage');
+
         $this->product = Product::with('colors')->findOrFail($id);
         $this->productId = $this->product->id;
-        $this->colorSearch = '';
-        $this->selectedColorId = null;
-        Flux::modal('panel.shop.product.colors.modal')->show();
     }
 
     #[On('panel.shop.setting-management.color.index.render')]
     public function refreshColors(): void
     {
-        // Refresh the product to get updated colors list
-        if ($this->product) {
-            $this->product->refresh();
-        }
+        $this->product->refresh();
+        $this->product->load('colors');
+        unset($this->availableColors);
     }
 
     public function addColor(): void
     {
-        if (! $this->product || ! $this->selectedColorId) {
+        $this->authorize('shop_product_colors_manage');
+
+        if (! $this->selectedColorId) {
             return;
         }
 
-        // Create new record
         ProductColor::create([
             'product_id' => $this->product->id,
             'color_id' => $this->selectedColorId,
         ]);
 
         $this->product->refresh();
+        $this->product->load('colors');
         $this->selectedColorId = null;
         $this->colorSearch = '';
+        unset($this->availableColors);
         Flux::toast(variant: 'success', text: __('general.color_added'));
     }
 
     public function removeColor(int $colorId): void
     {
-        if (! $this->product) {
-            return;
-        }
+        $this->authorize('shop_product_colors_manage');
 
         ProductColor::where('product_id', $this->product->id)
             ->where('color_id', $colorId)
             ->delete();
 
         $this->product->refresh();
+        $this->product->load('colors');
+        unset($this->availableColors);
         Flux::toast(variant: 'success', text: __('general.color_removed'));
     }
 
     #[Computed]
     public function availableColors()
     {
-        $existingColorIds = $this->product
-            ? ProductColor::where('product_id', $this->product->id)
-                ->pluck('color_id')
-                ->toArray()
-            : [];
+        $existingColorIds = ProductColor::where('product_id', $this->product->id)
+            ->pluck('color_id')
+            ->toArray();
 
         $colors = $this->colorSearch === ''
             ? collect(Cache::remember(ShopSelectCache::COLORS, 300, fn () => Color::query()
@@ -104,8 +103,11 @@ class Colors extends Component
             ->values();
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_colors_manage');
+
         return view('livewire.panel.shop.product.colors');
     }
 }

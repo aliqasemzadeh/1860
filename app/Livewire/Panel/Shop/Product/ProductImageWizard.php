@@ -11,14 +11,14 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Attributes\On;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 class ProductImageWizard extends Component
 {
-    public ?Product $product = null;
+    public Product $product;
 
-    public ?int $productId = null;
+    public int $productId;
 
     public string $site_type = '';
 
@@ -27,6 +27,14 @@ class ProductImageWizard extends Component
     public array $images = []; // [['url' => '', 'name' => '', 'id' => unique_id]]
 
     public bool $isLoading = false;
+
+    public function mount(int $id): void
+    {
+        $this->authorize('shop_product_image_wizard');
+
+        $this->product = Product::findOrFail($id);
+        $this->productId = $this->product->id;
+    }
 
     public function getSiteTypes(): array
     {
@@ -43,18 +51,6 @@ class ProductImageWizard extends Component
             'fafait' => 'Fafait',
             'generic' => 'سایر (عمومی)',
         ];
-    }
-
-    #[On('panel.shop.product.images.wizard.assign-data')]
-    public function assignData($id): void
-    {
-        $this->product = Product::findOrFail($id);
-        $this->productId = $this->product->id;
-        $this->site_type = '';
-        $this->url = '';
-        $this->images = [];
-        $this->isLoading = false;
-        Flux::modal('panel.shop.product.images.wizard.modal')->show();
     }
 
     public function fetchImages(): void
@@ -185,8 +181,9 @@ class ProductImageWizard extends Component
             if ($successCount > 0) {
                 $this->product->refresh();
                 Flux::toast(variant: 'success', text: __('general.images_uploaded', ['count' => $successCount]));
-                Flux::modal('panel.shop.product.images.wizard.modal')->close();
-                $this->dispatch('panel.shop.product.images.refresh');
+                $this->redirect(route('panel.shop.product.images', ['id' => $this->product->id]), navigate: true);
+
+                return;
             }
 
             if ($failCount > 0) {
@@ -199,8 +196,11 @@ class ProductImageWizard extends Component
         }
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_image_wizard');
+
         return view('livewire.panel.shop.product.product-image-wizard');
     }
 }

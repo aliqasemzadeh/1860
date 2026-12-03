@@ -17,14 +17,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\On;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 class PriceFetchers extends Component
 {
-    public ?Product $product = null;
+    public Product $product;
 
-    public ?int $productId = null;
+    public int $productId;
 
     public ?int $editingPriceFetcherId = null;
 
@@ -54,21 +54,13 @@ class PriceFetchers extends Component
 
     public bool $setareganEnabled = true;
 
-    public function mount(): void
+    public function mount(int $id): void
     {
-        // This component can also be embedded on the public product page.
-    }
+        $this->authorize('shop_product_price_fetchers_manage');
 
-    #[On('panel.shop.product.price-fetchers.assign-data')]
-    public function assignData($id): void
-    {
-        $this->authorize('shop_access');
-
-        $this->productId = (int) $id;
+        $this->productId = $id;
         $this->refreshProduct();
         $this->resetForm();
-
-        Flux::modal('panel.shop.product.price-fetchers.modal')->show();
     }
 
     public function updatedType(): void
@@ -667,8 +659,11 @@ class PriceFetchers extends Component
             ->all();
     }
 
+    #[Layout('layouts.panels.shop')]
     public function render(): View
     {
+        $this->authorize('shop_product_price_fetchers_manage');
+
         return view('livewire.panel.shop.product.price-fetchers');
     }
 }

@@ -96,6 +96,14 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/panel/shop/dashboard/index', \App\Livewire\Panel\Shop\Dashboard\Index::class)->name('panel.shop.dashboard.index');
 
     Route::get('/panel/shop/product/index', \App\Livewire\Panel\Shop\Product\Index::class)->name('panel.shop.product.index');
+    Route::get('/panel/shop/product/create', \App\Livewire\Panel\Shop\Product\Create::class)->name('panel.shop.product.create');
+    Route::get('/panel/shop/product/edit/{id}', \App\Livewire\Panel\Shop\Product\Edit::class)->name('panel.shop.product.edit');
+    Route::get('/panel/shop/product/import', \App\Livewire\Panel\Shop\Product\Import::class)->name('panel.shop.product.import');
+    Route::get('/panel/shop/product/colors/{id}', \App\Livewire\Panel\Shop\Product\Colors::class)->name('panel.shop.product.colors');
+    Route::get('/panel/shop/product/warranties/{id}', \App\Livewire\Panel\Shop\Product\Warranties::class)->name('panel.shop.product.warranties');
+    Route::get('/panel/shop/product/price-fetchers/{id}', \App\Livewire\Panel\Shop\Product\PriceFetchers::class)->name('panel.shop.product.price-fetchers');
+    Route::get('/panel/shop/product/images/{id}', \App\Livewire\Panel\Shop\Product\ProductImages::class)->name('panel.shop.product.images');
+    Route::get('/panel/shop/product/images/wizard/{id}', \App\Livewire\Panel\Shop\Product\ProductImageWizard::class)->name('panel.shop.product.images.wizard');
     Route::get('/panel/shop/product/pricing/{productId}', \App\Livewire\Panel\Shop\Product\Pricing\Index::class)->name('panel.shop.product.pricing.index');
     Route::get('/panel/shop/product/attributes/{id}', \App\Livewire\Panel\Shop\Product\Attributes::class)->name('panel.shop.product.attributes.index');
     Route::get('/panel/shop/order/index', \App\Livewire\Panel\Shop\Order\Index::class)->name('panel.shop.order.index');
