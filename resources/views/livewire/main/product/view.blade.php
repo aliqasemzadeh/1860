@@ -531,16 +531,19 @@
                 </div>
 
                 {{-- ═══════════════════════ Deep-dive tabs ═══════════════════════ --}}
-                <section class="mt-14 md:mt-20">
+                <section class="mt-14 md:mt-20" id="product-reviews">
+                    @php
+                        $activeProductTab = request()->query('tab') === 'reviews' ? 'reviews' : 'review';
+                    @endphp
                     <flux:tab.group>
                         <flux:tabs variant="segmented" scrollable class="mb-8 w-full md:w-auto">
-                            <flux:tab name="review" icon="sparkles" selected class="flex-1 md:flex-none">{{ __('general.expert_review') }}</flux:tab>
+                            <flux:tab name="review" icon="sparkles" :selected="$activeProductTab === 'review'" class="flex-1 md:flex-none">{{ __('general.expert_review') }}</flux:tab>
                             <flux:tab name="specs" icon="cpu" class="flex-1 md:flex-none">{{ __('general.technical_specifications') }}</flux:tab>
-                            <flux:tab name="reviews" icon="message-square" class="flex-1 md:flex-none">{{ __('general.user_reviews') }}</flux:tab>
+                            <flux:tab name="reviews" icon="message-square" :selected="$activeProductTab === 'reviews'" class="flex-1 md:flex-none">{{ __('general.user_reviews') }}</flux:tab>
                         </flux:tabs>
 
                         {{-- Expert review: visual storytelling --}}
-                        <flux:tab.panel name="review" selected class="!p-0">
+                        <flux:tab.panel name="review" :selected="$activeProductTab === 'review'" class="!p-0">
                             <div class="space-y-12 md:space-y-16">
                                 <div class="mx-auto max-w-3xl text-center">
                                     <flux:heading size="xl" class="text-2xl font-black md:text-3xl">
