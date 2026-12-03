@@ -20,7 +20,8 @@
                         color="purple"
                         icon="arrow-path"
                         icon:variant="outline"
-                        wire:click="$dispatch('panel.shop.product.price-fetchers.assign-data', { id: '{{ $productId }}' })"
+                        href="{{ route('panel.shop.product.price-fetchers', ['id' => $productId]) }}"
+                        wire:navigate
                     >
                         {{ __('general.price_fetchers') }}
                     </flux:button>
@@ -33,7 +34,6 @@
 
         <flux:separator variant="subtle" />
     </div>
-    <livewire:panel.shop.product.price-fetchers />
     <livewire:panel.shop.product.pricing.create :productId="$productId" />
     <livewire:panel.shop.product.pricing.edit />
     <livewire:panel.shop.product.pricing.history :productId="$productId" />

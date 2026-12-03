@@ -1,16 +1,24 @@
-<flux:modal name="panel.shop.product.images.wizard.modal" class="md:w-[800px]" flyout position="right">
+<div>
     <style>
         [data-flux-file-item] img {
             object-fit: cover;
         }
     </style>
-    <div class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('general.fetch_images_from_url') }}</flux:heading>
-            <flux:text class="mt-2">{{ __('general.fetch_images_description') }}</flux:text>
-        </div>
 
-        @if ($product)
+    <div class="relative mb-6 w-full">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <flux:heading size="xl" level="1">{{ __('general.fetch_images_from_url') }}: {{ $product->name }}</flux:heading>
+                <flux:subheading size="lg" class="mb-6">{{ __('general.fetch_images_description') }}</flux:subheading>
+            </div>
+            <flux:button href="{{ route('panel.shop.product.images', ['id' => $product->id]) }}" wire:navigate variant="primary" color="zinc">
+                {{ __('general.back') }}
+            </flux:button>
+        </div>
+        <flux:separator variant="subtle" />
+    </div>
+
+    <div class="space-y-6 max-w-3xl">
             <div class="space-y-4">
                 <!-- Site Type Selection -->
                 <flux:field>
@@ -113,6 +121,5 @@
                     </flux:text>
                 @endif
             </div>
-        @endif
     </div>
-</flux:modal>
+</div>

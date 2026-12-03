@@ -34,7 +34,8 @@
                         color="cyan"
                         icon="arrow-up-tray"
                         icon:variant="outline"
-                        wire:click="$dispatch('panel.shop.product.import.open')"
+                        href="{{ route('panel.shop.product.import') }}"
+                        wire:navigate
                     >
                         {{ __('general.import_excel') }}
                     </flux:button>
@@ -44,7 +45,8 @@
                         variant="primary"
                         icon="plus"
                         icon:variant="outline"
-                        wire:click="$dispatch('panel.shop.product.create.open')"
+                        href="{{ route('panel.shop.product.create') }}"
+                        wire:navigate
                     >
                         {{ __('general.create_product') }}
                     </flux:button>
@@ -69,23 +71,7 @@
         </flux:field>
     </div>
 
-    <livewire:panel.shop.product.create defer.bundle />
-    <livewire:panel.shop.product.edit defer.bundle />
-    <livewire:panel.shop.product.colors defer.bundle />
-    <livewire:panel.shop.product.warranties defer.bundle />
-    <livewire:panel.shop.product.price-fetchers defer.bundle />
-    <livewire:panel.shop.product.product-images defer.bundle />
-    <livewire:panel.shop.product.product-wizard defer.bundle />
-    <livewire:panel.shop.product.product-image-wizard defer.bundle />
-
-    <livewire:panel.shop.setting-management.category.create defer.bundle />
-    <livewire:panel.shop.setting-management.brand.create defer.bundle />
-    <livewire:panel.shop.setting-management.unit.create defer.bundle />
-    <livewire:panel.shop.setting-management.color.create defer.bundle />
-    <livewire:panel.shop.setting-management.warranty.create defer.bundle />
-
     <livewire:panel.shop.product.pricing.bulk-change defer.bundle />
-    <livewire:panel.shop.product.import defer.bundle />
 
     <flux:modal name="panel.shop.product.export.modal" class="md:w-96" flyout position="right">
         <div class="space-y-6">
@@ -163,7 +149,8 @@
                                 color="blue"
                                 icon="pencil"
                                 icon:variant="outline"
-                                wire:click="$dispatch('panel.shop.product.edit.assign-data', { id: '{{ $product->id }}' })"
+                                href="{{ route('panel.shop.product.edit', ['id' => $product->id]) }}"
+                                wire:navigate
                             />
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('general.colors') }}">
@@ -173,7 +160,8 @@
                                 color="sky"
                                 icon="palette"
                                 icon:variant="outline"
-                                wire:click="$dispatch('panel.shop.product.colors.assign-data', { id: '{{ $product->id }}' })"
+                                href="{{ route('panel.shop.product.colors', ['id' => $product->id]) }}"
+                                wire:navigate
                             />
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('general.warranties') }}">
@@ -183,7 +171,8 @@
                                 color="green"
                                 icon="shield-check"
                                 icon:variant="outline"
-                                wire:click="$dispatch('panel.shop.product.warranties.assign-data', { id: '{{ $product->id }}' })"
+                                href="{{ route('panel.shop.product.warranties', ['id' => $product->id]) }}"
+                                wire:navigate
                             />
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('general.price_fetchers') }}">
@@ -193,7 +182,8 @@
                                 color="purple"
                                 icon="arrow-path"
                                 icon:variant="outline"
-                                wire:click="$dispatch('panel.shop.product.price-fetchers.assign-data', { id: '{{ $product->id }}' })"
+                                href="{{ route('panel.shop.product.price-fetchers', ['id' => $product->id]) }}"
+                                wire:navigate
                             />
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('general.images') }}">
@@ -203,7 +193,8 @@
                                 color="orange"
                                 icon="image"
                                 icon:variant="outline"
-                                wire:click="$dispatch('panel.shop.product.images.assign-data', { id: '{{ $product->id }}' })"
+                                href="{{ route('panel.shop.product.images', ['id' => $product->id]) }}"
+                                wire:navigate
                             />
                         </flux:tooltip>
                         <flux:tooltip content="{{ __('general.pricing') }}">

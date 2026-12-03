@@ -1,10 +1,23 @@
-<flux:modal name="panel.shop.product.create.modal" class="md:w-2/3" flyout position="right">
-    <div class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('general.create_product') }}</flux:heading>
-            <flux:text class="mt-2">{{ __('general.create_product_description') }}</flux:text>
+<div>
+    <div class="relative mb-6 w-full">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <flux:heading size="xl" level="1">{{ __('general.create_product') }}</flux:heading>
+                <flux:subheading size="lg" class="mb-6">{{ __('general.create_product_description') }}</flux:subheading>
+            </div>
+            <flux:button href="{{ route('panel.shop.product.index') }}" wire:navigate variant="primary" color="zinc">
+                {{ __('general.back') }}
+            </flux:button>
         </div>
+        <flux:separator variant="subtle" />
+    </div>
 
+    <livewire:panel.shop.setting-management.category.create />
+    <livewire:panel.shop.setting-management.brand.create />
+    <livewire:panel.shop.setting-management.unit.create />
+    <livewire:panel.shop.product.create-product-image-wizard />
+
+    <div class="space-y-6">
         <form wire:submit="create" method="post">
             <div class="space-y-6">
                 <!-- First Row: 2 columns -->
@@ -221,11 +234,9 @@
 
             </div>
 
-            <flux:button type="submit" class="w-full mt-6" variant="primary">
+            <flux:button type="submit" class="w-full mt-6" variant="primary" color="orange">
                 {{ __('general.create') }}
             </flux:button>
         </form>
     </div>
-
-    <livewire:panel.shop.product.create-product-image-wizard />
-</flux:modal>
+</div>

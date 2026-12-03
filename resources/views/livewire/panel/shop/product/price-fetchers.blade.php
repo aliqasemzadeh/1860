@@ -1,18 +1,23 @@
-<flux:modal name="panel.shop.product.price-fetchers.modal" class="md:w-[760px]" flyout position="right">
-    <div class="space-y-6">
-        <header>
+<div>
+    <div class="relative mb-6 w-full">
+        <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <span class="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                     <flux:icon name="arrow-path-rounded-square" class="size-5" />
                 </span>
                 <div>
-                    <flux:heading size="lg">{{ __('general.product_price_fetchers') }}</flux:heading>
-                    <flux:text class="mt-1">{{ __('general.product_price_fetchers_description') }}</flux:text>
+                    <flux:heading size="xl" level="1">{{ __('general.product_price_fetchers') }}: {{ $product->name }}</flux:heading>
+                    <flux:subheading size="lg" class="mb-6">{{ __('general.product_price_fetchers_description') }}</flux:subheading>
                 </div>
             </div>
-        </header>
+            <flux:button href="{{ route('panel.shop.product.index') }}" wire:navigate variant="primary" color="zinc">
+                {{ __('general.back') }}
+            </flux:button>
+        </div>
+        <flux:separator variant="subtle" />
+    </div>
 
-        @if ($product)
+    <div class="space-y-6">
             <section
                 id="price-fetcher-form"
                 aria-labelledby="new-price-fetcher-heading"
@@ -688,6 +693,5 @@
                     </div>
                 @endif
             </section>
-        @endif
     </div>
-</flux:modal>
+</div>

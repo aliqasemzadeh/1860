@@ -1,11 +1,22 @@
-<flux:modal name="panel.shop.product.edit.modal" class="md:w-2/3" flyout position="right">
-    <div class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('general.edit_product') }}</flux:heading>
-            <flux:text class="mt-2">{{ __('general.edit_product_description') }}</flux:text>
+<div>
+    <div class="relative mb-6 w-full">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <flux:heading size="xl" level="1">{{ __('general.edit_product') }}: {{ $product->name }}</flux:heading>
+                <flux:subheading size="lg" class="mb-6">{{ __('general.edit_product_description') }}</flux:subheading>
+            </div>
+            <flux:button href="{{ route('panel.shop.product.index') }}" wire:navigate variant="primary" color="zinc">
+                {{ __('general.back') }}
+            </flux:button>
         </div>
+        <flux:separator variant="subtle" />
+    </div>
 
-        @if ($product)
+    <livewire:panel.shop.setting-management.category.create />
+    <livewire:panel.shop.setting-management.brand.create />
+    <livewire:panel.shop.setting-management.unit.create />
+
+    <div class="space-y-6">
         <form wire:submit="edit" method="post">
             <div class="space-y-6">
                 <!-- First Row: 2 columns -->
@@ -256,10 +267,9 @@
 
 
             </div>
-            <flux:button type="submit" class="w-full mt-6" variant="primary">
+            <flux:button type="submit" class="w-full mt-6" variant="primary" color="orange">
                 {{ __('general.update') }}
             </flux:button>
         </form>
-        @endif
     </div>
-</flux:modal>
+</div>

@@ -7,21 +7,6 @@
 </x-slot>
 
 <div>
-    {{-- Management modals: deferred so they never block the storefront request --}}
-    @can('shop_access')
-        <livewire:panel.shop.product.edit defer.bundle />
-        <livewire:panel.shop.product.colors defer.bundle />
-        <livewire:panel.shop.product.warranties defer.bundle />
-        <livewire:panel.shop.product.price-fetchers defer.bundle />
-        <livewire:panel.shop.product.product-images defer.bundle />
-
-        <livewire:panel.shop.setting-management.category.create defer.bundle />
-        <livewire:panel.shop.setting-management.brand.create defer.bundle />
-        <livewire:panel.shop.setting-management.unit.create defer.bundle />
-        <livewire:panel.shop.setting-management.color.create defer.bundle />
-        <livewire:panel.shop.setting-management.warranty.create defer.bundle />
-    @endcan
-
     @if($this->product)
         @php
             $product = $this->product;
@@ -64,11 +49,11 @@
                         <flux:dropdown position="bottom" align="end">
                             <flux:button size="sm" icon:trailing="chevron-down" color="zinc">{{ __('general.options') }}</flux:button>
                             <flux:menu>
-                                <flux:menu.item icon="pencil" wire:click="$dispatch('panel.shop.product.edit.assign-data', { id: '{{ $product->id }}' })">{{ __('general.edit') }}</flux:menu.item>
-                                <flux:menu.item icon="palette" wire:click="$dispatch('panel.shop.product.colors.assign-data', { id: '{{ $product->id }}' })">{{ __('general.colors') }}</flux:menu.item>
-                                <flux:menu.item icon="shield-check" wire:click="$dispatch('panel.shop.product.warranties.assign-data', { id: '{{ $product->id }}' })">{{ __('general.warranties') }}</flux:menu.item>
-                                <flux:menu.item icon="arrow-path" wire:click="$dispatch('panel.shop.product.price-fetchers.assign-data', { id: '{{ $product->id }}' })">{{ __('general.price_fetchers') }}</flux:menu.item>
-                                <flux:menu.item icon="image" wire:click="$dispatch('panel.shop.product.images.assign-data', { id: '{{ $product->id }}' })">{{ __('general.images') }}</flux:menu.item>
+                                <flux:menu.item icon="pencil" href="{{ route('panel.shop.product.edit', ['id' => $product->id]) }}" wire:navigate>{{ __('general.edit') }}</flux:menu.item>
+                                <flux:menu.item icon="palette" href="{{ route('panel.shop.product.colors', ['id' => $product->id]) }}" wire:navigate>{{ __('general.colors') }}</flux:menu.item>
+                                <flux:menu.item icon="shield-check" href="{{ route('panel.shop.product.warranties', ['id' => $product->id]) }}" wire:navigate>{{ __('general.warranties') }}</flux:menu.item>
+                                <flux:menu.item icon="arrow-path" href="{{ route('panel.shop.product.price-fetchers', ['id' => $product->id]) }}" wire:navigate>{{ __('general.price_fetchers') }}</flux:menu.item>
+                                <flux:menu.item icon="image" href="{{ route('panel.shop.product.images', ['id' => $product->id]) }}" wire:navigate>{{ __('general.images') }}</flux:menu.item>
                                 <flux:menu.separator />
                                 <flux:menu.item icon="tag" href="{{ route('panel.shop.product.pricing.index', ['productId' => $product->id]) }}" wire:navigate>{{ __('general.pricing') }}</flux:menu.item>
                                 <flux:menu.item icon="layers" href="{{ route('panel.shop.product.attributes.index', ['id' => $product->id]) }}" wire:navigate>{{ __('general.product_attributes') }}</flux:menu.item>
