@@ -41,6 +41,11 @@ class Index extends Component
         }
     }
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedStatusFilter(): void
     {
         $this->resetPage();

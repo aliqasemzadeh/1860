@@ -7,6 +7,7 @@ use App\Imports\ProductsImport;
 use App\Services\Shop\ProductImageSeoService;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Maatwebsite\Excel\Facades\Excel;
@@ -17,6 +18,12 @@ class Import extends Component
     use WithFileUploads;
 
     public $file = null;
+
+    #[On('panel.shop.product.import.open')]
+    public function openModal(): void
+    {
+        Flux::modal('panel.shop.product.import.modal')->show();
+    }
 
     public function downloadTemplate(): BinaryFileResponse
     {
