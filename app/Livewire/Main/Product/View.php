@@ -42,13 +42,7 @@ class View extends Component
             return redirect()->to($product->url, 301);
         }
 
-        // Pre-select the default variant (color / warranty) so the
-        // purchase panel shows a concrete price from the start.
-        $defaultPrice = $product->default_price['record'] ?? null;
-        if ($defaultPrice) {
-            $this->selectedColorId = $defaultPrice->color_id;
-            $this->selectedWarrantyId = $defaultPrice->warranty_id;
-        }
+        $this->applyPreferredSelection($this->availablePrices->first());
     }
 
     #[Computed]
@@ -58,22 +52,100 @@ class View extends Component
             return null;
         }
 
-        return Product::query()
-            ->with([
-                'category.attributes.attributeGroup',
-                'category.attributes.options',
-                'brand',
-                'unit',
-                'colors',
-                'warranties',
-                'prices.color',
-                'prices.warranty',
-                'attributeValues.attribute.attributeGroup',
-                'attributeValues.attribute.options',
-                'images',
-            ])
-            ->where('id', $this->id)
-            ->first();
+        $productId = (int) $this->id;
+
+        return Cache::remember(
+            Product::viewCacheKey($productId),
+            now()->addHour(),
+            fn () => Product::query()
+                ->with([
+                    'category:id,name,slug,slug_fa',
+                    'brand:id,name',
+                    'unit:id,name',
+                    'tags',
+                    'colors',
+                    'warranties',
+                    'prices' => fn ($query) => $query
+                        ->where('quantity', '>', 0)
+                        ->with(['color', 'warranty'])
+                        ->orderByDesc('is_default')
+                        ->orderByDesc('created_at'),
+                    'attributeValues.attribute.attributeGroup',
+                    'attributeValues.attribute.options',
+                    'images',
+                ])
+                ->whereKey($productId)
+                ->first()
+        );
+    }
+
+    /**
+     * Latest in-stock price row per color/warranty combination.
+     *
+     * @return Collection<int, ProductPrice>
+     */
+    #[Computed]
+    public function availablePrices(): Collection
+    {
+        if (! $this->product) {
+            return collect();
+        }
+
+        return $this->product->prices
+            ->where('quantity', '>', 0)
+            ->groupBy(fn (ProductPrice $price) => ($price->color_id ?? 'null').'-'.($price->warranty_id ?? 'null'))
+            ->map(fn (Collection $group) => $group->sortByDesc('created_at')->first())
+            ->values()
+            ->sortByDesc('is_default')
+            ->values();
+    }
+
+    /**
+     * Colors that currently have at least one in-stock priced variant.
+     */
+    #[Computed]
+    public function availableColors(): Collection
+    {
+        $colorIds = $this->availablePrices
+            ->pluck('color_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($colorIds->isEmpty()) {
+            return collect();
+        }
+
+        return $this->product->colors
+            ->whereIn('id', $colorIds)
+            ->values();
+    }
+
+    /**
+     * Warranties available for the selected color (or overall if no color selected).
+     */
+    #[Computed]
+    public function availableWarranties(): Collection
+    {
+        $prices = $this->availablePrices;
+
+        if ($this->selectedColorId) {
+            $prices = $prices->where('color_id', $this->selectedColorId);
+        }
+
+        $warrantyIds = $prices
+            ->pluck('warranty_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($warrantyIds->isEmpty()) {
+            return collect();
+        }
+
+        return $this->product->warranties
+            ->whereIn('id', $warrantyIds)
+            ->values();
     }
 
     #[Computed]
@@ -83,44 +155,41 @@ class View extends Component
             return null;
         }
 
-        // No explicit selection: fall back to the default price record.
-        if (! $this->selectedColorId && ! $this->selectedWarrantyId) {
-            return $this->product->default_price['record'] ?? null;
+        $prices = $this->availablePrices;
+
+        if ($prices->isEmpty()) {
+            return null;
         }
 
-        $query = ProductPrice::query()
-            ->where('product_id', $this->product->id)
-            ->where(function ($q) {
-                $this->selectedColorId
-                    ? $q->where('color_id', $this->selectedColorId)
-                    : $q->whereNull('color_id');
-            })
-            ->where(function ($q) {
-                $this->selectedWarrantyId
-                    ? $q->where('warranty_id', $this->selectedWarrantyId)
-                    : $q->whereNull('warranty_id');
-            });
+        $match = $prices->first(function (ProductPrice $price) {
+            $colorMatches = $this->selectedColorId
+                ? (int) $price->color_id === (int) $this->selectedColorId
+                : $price->color_id === null;
 
-        // Prefer an in-stock row, otherwise show the variant anyway (out of stock state).
-        $price = (clone $query)
-            ->orderByRaw('CASE WHEN quantity > 0 THEN 0 ELSE 1 END')
-            ->orderByDesc('is_default')
-            ->orderByDesc('created_at')
-            ->first();
+            $warrantyMatches = $this->selectedWarrantyId
+                ? (int) $price->warranty_id === (int) $this->selectedWarrantyId
+                : $price->warranty_id === null;
 
-        // No price row exists for this combination: fall back to the default record.
-        if (! $price) {
-            return $this->product->default_price['record'] ?? null;
-        }
+            return $colorMatches && $warrantyMatches;
+        });
 
-        return $price;
+        return $match ?? $prices->first();
     }
 
     public function selectColor($colorId)
     {
         $this->selectedColorId = $colorId;
         $this->quantity = 1;
-        unset($this->selectedPrice);
+
+        unset($this->availableWarranties, $this->selectedPrice);
+
+        $compatible = $this->availablePrices->where('color_id', $colorId);
+
+        if ($this->selectedWarrantyId && $compatible->contains(fn (ProductPrice $price) => (int) $price->warranty_id === (int) $this->selectedWarrantyId)) {
+            return;
+        }
+
+        $this->applyPreferredSelection($compatible->first());
     }
 
     public function selectWarranty($warrantyId)
@@ -135,18 +204,14 @@ class View extends Component
      */
     public function selectVariant(int $priceId)
     {
-        $price = ProductPrice::query()
-            ->where('product_id', $this->product?->id)
-            ->find($priceId);
+        $price = $this->availablePrices->firstWhere('id', $priceId);
 
         if (! $price) {
             return;
         }
 
-        $this->selectedColorId = $price->color_id;
-        $this->selectedWarrantyId = $price->warranty_id;
+        $this->applyPreferredSelection($price);
         $this->quantity = 1;
-        unset($this->selectedPrice);
     }
 
     public function increaseQuantity()
@@ -177,7 +242,6 @@ class View extends Component
 
         $images = collect();
 
-        // Add main product image first
         if ($this->product->file_path) {
             $images->push([
                 'type' => 'main',
@@ -186,7 +250,6 @@ class View extends Component
             ]);
         }
 
-        // Add additional images
         foreach ($this->product->images as $image) {
             $images->push([
                 'type' => 'additional',
@@ -227,7 +290,16 @@ class View extends Component
         }
 
         $this->product->update(['is_active' => ! $this->product->is_active]);
-        unset($this->product, $this->selectedPrice, $this->seo);
+        unset(
+            $this->product,
+            $this->availablePrices,
+            $this->availableColors,
+            $this->availableWarranties,
+            $this->selectedPrice,
+            $this->seo,
+            $this->highlights,
+            $this->specGroups,
+        );
 
         Flux::toast(
             variant: 'success',
@@ -268,10 +340,11 @@ class View extends Component
         try {
             $cart = Cart::query()->firstOrCreate(['user_id' => auth()->id()]);
 
-            // Prepare options for cart item
             $options = [];
             if ($this->selectedColorId) {
-                $color = $this->product->colors->firstWhere('id', $this->selectedColorId);
+                $color = $this->availableColors->firstWhere('id', $this->selectedColorId)
+                    ?? $this->product->colors->firstWhere('id', $this->selectedColorId);
+
                 if ($color) {
                     $options['color'] = [
                         'id' => $color->id,
@@ -282,7 +355,9 @@ class View extends Component
             }
 
             if ($this->selectedWarrantyId) {
-                $warranty = $this->product->warranties->firstWhere('id', $this->selectedWarrantyId);
+                $warranty = $this->availableWarranties->firstWhere('id', $this->selectedWarrantyId)
+                    ?? $this->product->warranties->firstWhere('id', $this->selectedWarrantyId);
+
                 if ($warranty) {
                     $options['warranty'] = [
                         'id' => $warranty->id,
@@ -293,7 +368,6 @@ class View extends Component
 
             $options['price_id'] = $selectedPrice->id;
 
-            // Check if item already exists in cart with same options
             $existingItem = $cart->items()
                 ->where('itemable_id', $this->product->id)
                 ->where('itemable_type', Product::class)
@@ -301,7 +375,6 @@ class View extends Component
                 ->first();
 
             if ($existingItem) {
-                // Check stock before increasing
                 $newQuantity = $existingItem->quantity + $this->quantity;
                 if ($newQuantity <= $selectedPrice->quantity) {
                     $existingItem->increment('quantity', $this->quantity);
@@ -311,7 +384,6 @@ class View extends Component
                     return;
                 }
             } else {
-                // Add new item
                 $cart->storeItem([
                     'itemable' => $this->product,
                     'quantity' => $this->quantity,
@@ -321,17 +393,16 @@ class View extends Component
 
             Flux::toast(variant: 'success', text: __('general.product_added_to_cart'));
             $this->dispatch('main.sidebar.basket.refresh-cart');
-            // Open basket modal after adding item
             Flux::modal('main.sidebar.basket.modal')->show();
         } catch (\Exception $e) {
             Flux::toast(variant: 'danger', text: $e->getMessage());
-            // Flux::toast(variant: 'danger', text: __('general.failed_to_add_to_cart'));
         }
     }
 
     /**
      * Technical specifications grouped for the specs tab.
-     * Returns a collection keyed by group name => [['label' => ..., 'value' => ...], ...].
+     *
+     * @return Collection<string, Collection<int, array{label: string, value: string}>>
      */
     #[Computed]
     public function specGroups(): Collection
@@ -369,21 +440,18 @@ class View extends Component
             $groups->put(__('general.physical_specs'), $physical);
         }
 
-        $values = $product->attributeValues->keyBy('attribute_id');
-        $attributes = $product->category?->attributes ?? collect();
-
-        $attributes
-            ->filter(fn ($attribute) => $values->has($attribute->id))
-            ->groupBy(fn ($attribute) => $attribute->attributeGroup?->name ?? __('general.technical_specifications'))
-            ->each(function ($groupAttributes, string $groupName) use ($values, $groups): void {
-                $rows = $groupAttributes->map(function ($attribute) use ($values) {
-                    $display = $values[$attribute->id]->display_value;
+        $product->attributeValues
+            ->filter(fn ($value) => $value->attribute)
+            ->groupBy(fn ($value) => $value->attribute->attributeGroup?->name ?? __('general.technical_specifications'))
+            ->each(function (Collection $values, string $groupName) use ($groups): void {
+                $rows = $values->map(function ($value) {
+                    $display = $value->display_value;
 
                     if (is_array($display)) {
                         $display = implode('، ', $display);
                     }
 
-                    return ['label' => $attribute->label, 'value' => $display];
+                    return ['label' => $value->attribute->label, 'value' => $display];
                 })->filter(fn (array $row) => filled($row['value']) && $row['value'] !== '-')->values();
 
                 if ($rows->isNotEmpty()) {
@@ -395,7 +463,7 @@ class View extends Component
     }
 
     /**
-     * Top four "killer" facts rendered as a 2x2 bento grid under the title.
+     * Top four facts rendered as a 2x2 bento grid under the title.
      */
     #[Computed]
     public function highlights(): Collection
@@ -414,26 +482,28 @@ class View extends Component
             default => 'cpu',
         };
 
-        $values = $product->attributeValues->keyBy('attribute_id');
-
-        $highlights = ($product->category?->attributes ?? collect())
-            ->filter(fn ($attribute) => $values->has($attribute->id))
-            ->map(function ($attribute) use ($values, $iconFor) {
-                $display = $values[$attribute->id]->display_value;
+        $highlights = $product->attributeValues
+            ->filter(fn ($value) => $value->attribute)
+            ->map(function ($value) use ($iconFor) {
+                $display = $value->display_value;
 
                 if (is_array($display)) {
                     $display = implode('، ', $display);
                 }
 
-                return ['icon' => $iconFor($attribute->type), 'label' => $attribute->label, 'value' => $display];
+                return [
+                    'icon' => $iconFor($value->attribute->type),
+                    'label' => $value->attribute->label,
+                    'value' => $display,
+                ];
             })
             ->filter(fn (array $row) => filled($row['value']) && $row['value'] !== '-')
             ->values();
 
         $fallbacks = collect([
             ['icon' => 'award', 'label' => __('general.brand'), 'value' => $product->brand?->name],
-            ['icon' => 'shield-check', 'label' => __('general.warranties'), 'value' => $product->warranties->isNotEmpty() ? $product->warranties->first()->name : null],
-            ['icon' => 'palette', 'label' => __('general.colors'), 'value' => $product->colors->isNotEmpty() ? $product->colors->count().' '.__('general.colors') : null],
+            ['icon' => 'shield-check', 'label' => __('general.warranties'), 'value' => $this->availableWarranties->isNotEmpty() ? $this->availableWarranties->first()->name : null],
+            ['icon' => 'palette', 'label' => __('general.colors'), 'value' => $this->availableColors->isNotEmpty() ? $this->availableColors->count().' '.__('general.colors') : null],
             ['icon' => 'weight', 'label' => __('general.weight'), 'value' => $product->weight ? number_format((float) $product->weight, 0).' '.__('general.gram') : null],
             ['icon' => 'ruler', 'label' => __('general.dimensions'), 'value' => $product->x_dimension && $product->y_dimension ? number_format((float) $product->x_dimension, 0).' × '.number_format((float) $product->y_dimension, 0).' '.__('general.centimeter') : null],
             ['icon' => 'cube', 'label' => __('general.category'), 'value' => $product->category?->name],
@@ -442,9 +512,6 @@ class View extends Component
         return $highlights->concat($fallbacks)->take(4)->values();
     }
 
-    /**
-     * Products from the same category (in-stock first) for the "related" rail.
-     */
     #[Computed]
     public function relatedProducts()
     {
@@ -489,6 +556,14 @@ class View extends Component
                 ->limit(4)
                 ->get()
         );
+    }
+
+    private function applyPreferredSelection(?ProductPrice $price): void
+    {
+        $this->selectedColorId = $price?->color_id;
+        $this->selectedWarrantyId = $price?->warranty_id;
+
+        unset($this->availableWarranties, $this->selectedPrice);
     }
 
     public function render()

@@ -107,7 +107,11 @@ class ProductPrice extends Model
     {
         $forget = function (self $model): void {
             if ($model->product_id) {
-                Cache::forget(Product::defaultPriceCacheKey((int) $model->product_id));
+                $productId = (int) $model->product_id;
+
+                Cache::forget(Product::defaultPriceCacheKey($productId));
+                Product::forgetViewCache($productId);
+                Cache::forget("product.{$productId}.related_products");
             }
         };
 

@@ -4,11 +4,9 @@ namespace App\Models\Shop;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProductWarranty extends Pivot
 {
-
     /**
      * The table associated with the model.
      *
@@ -25,6 +23,18 @@ class ProductWarranty extends Pivot
         'product_id',
         'warranty_id',
     ];
+
+    protected static function booted(): void
+    {
+        $forget = function (self $model): void {
+            if ($model->product_id) {
+                Product::forgetViewCache((int) $model->product_id);
+            }
+        };
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
 
     /**
      * Get the product that owns the product warranty.

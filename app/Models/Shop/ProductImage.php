@@ -21,6 +21,20 @@ class ProductImage extends Model
         'file_name',
     ];
 
+    protected static function booted(): void
+    {
+        $forget = function (self $model): void {
+            if ($model->product_id) {
+                Product::forgetViewCache((int) $model->product_id);
+            }
+        };
+
+        static::saved($forget);
+        static::deleted($forget);
+        static::restored($forget);
+        static::forceDeleted($forget);
+    }
+
     /**
      * Get the product that owns the image.
      */

@@ -53,8 +53,13 @@ class Product extends Model implements Cartable
     protected static function booted(): void
     {
         $invalidateCaches = function (self $product): void {
+            $productId = (int) $product->getKey();
+
             Cache::forget(SitemapService::CACHE_KEY);
-            Cache::forget(self::defaultPriceCacheKey((int) $product->getKey()));
+            Cache::forget(self::defaultPriceCacheKey($productId));
+            self::forgetViewCache($productId);
+            Cache::forget("product.{$productId}.related_products");
+            Cache::forget("product.{$productId}.related_posts");
         };
 
         static::saved($invalidateCaches);
@@ -158,6 +163,22 @@ class Product extends Model implements Cartable
     public static function defaultPriceCacheKey(int $productId): string
     {
         return "product:{$productId}:default-price";
+    }
+
+    /**
+     * Build the cache key for the public product page payload.
+     */
+    public static function viewCacheKey(int $productId): string
+    {
+        return "product:{$productId}:view";
+    }
+
+    /**
+     * Drop cached storefront payload for a product.
+     */
+    public static function forgetViewCache(int $productId): void
+    {
+        Cache::forget(self::viewCacheKey($productId));
     }
 
     /**

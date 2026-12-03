@@ -2,14 +2,11 @@
 
 namespace App\Models\Shop;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ProductColor extends Pivot
 {
-
     /**
      * The table associated with the model.
      *
@@ -27,6 +24,18 @@ class ProductColor extends Pivot
         'color_id',
     ];
 
+    protected static function booted(): void
+    {
+        $forget = function (self $model): void {
+            if ($model->product_id) {
+                Product::forgetViewCache((int) $model->product_id);
+            }
+        };
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /**
      * Get the product that owns the product.
      */
@@ -42,6 +51,4 @@ class ProductColor extends Pivot
     {
         return $this->belongsTo(Color::class);
     }
-
-
 }

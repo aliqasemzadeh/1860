@@ -5,6 +5,7 @@
             <flux:text class="mt-2">{{ __('general.edit_product_description') }}</flux:text>
         </div>
 
+        @if ($product)
         <form wire:submit="edit" method="post">
             <div class="space-y-6">
                 <!-- First Row: 2 columns -->
@@ -259,5 +260,6 @@
                 {{ __('general.update') }}
             </flux:button>
         </form>
+        @endif
     </div>
 </flux:modal>

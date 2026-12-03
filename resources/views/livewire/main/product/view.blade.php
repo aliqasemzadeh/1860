@@ -7,21 +7,19 @@
 </x-slot>
 
 <div>
-    {{-- Management Modals --}}
+    {{-- Management modals: deferred so they never block the storefront request --}}
     @can('shop_access')
-        <livewire:panel.shop.product.edit />
-        <livewire:panel.shop.product.colors />
-        <livewire:panel.shop.product.warranties />
-        <livewire:panel.shop.product.price-fetchers />
-        <livewire:panel.shop.product.product-images />
-        <livewire:panel.shop.product.product-wizard />
-        <livewire:panel.shop.product.product-image-wizard />
+        <livewire:panel.shop.product.edit defer.bundle />
+        <livewire:panel.shop.product.colors defer.bundle />
+        <livewire:panel.shop.product.warranties defer.bundle />
+        <livewire:panel.shop.product.price-fetchers defer.bundle />
+        <livewire:panel.shop.product.product-images defer.bundle />
 
-        <livewire:panel.shop.setting-management.category.create />
-        <livewire:panel.shop.setting-management.brand.create />
-        <livewire:panel.shop.setting-management.unit.create />
-        <livewire:panel.shop.setting-management.color.create />
-        <livewire:panel.shop.setting-management.warranty.create />
+        <livewire:panel.shop.setting-management.category.create defer.bundle />
+        <livewire:panel.shop.setting-management.brand.create defer.bundle />
+        <livewire:panel.shop.setting-management.unit.create defer.bundle />
+        <livewire:panel.shop.setting-management.color.create defer.bundle />
+        <livewire:panel.shop.setting-management.warranty.create defer.bundle />
     @endcan
 
     @if($this->product)
@@ -341,18 +339,18 @@
                         <div class="overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white/80 shadow-sm backdrop-blur dark:border-zinc-800/80 dark:bg-zinc-900/70">
                             <div class="space-y-6 p-5 md:p-6">
 
-                                {{-- Colors --}}
-                                @if($product->colors->isNotEmpty())
+                                {{-- Colors (in-stock only) --}}
+                                @if($this->availableColors->isNotEmpty())
                                     <div>
                                         <div class="mb-3 flex items-center justify-between">
                                             <flux:heading size="sm">{{ __('general.product_colors') }}</flux:heading>
-                                            @php $selectedColor = $product->colors->firstWhere('id', $this->selectedColorId); @endphp
+                                            @php $selectedColor = $this->availableColors->firstWhere('id', $this->selectedColorId); @endphp
                                             @if($selectedColor)
                                                 <flux:text class="text-xs text-zinc-500">{{ __('general.selected') }}: <span class="font-semibold text-zinc-800 dark:text-zinc-100">{{ $selectedColor->name }}</span></flux:text>
                                             @endif
                                         </div>
                                         <div class="flex flex-wrap gap-3">
-                                            @foreach($product->colors as $color)
+                                            @foreach($this->availableColors as $color)
                                                 <flux:tooltip content="{{ $color->name }}">
                                                     <button
                                                         type="button"
@@ -374,19 +372,19 @@
                                     </div>
                                 @endif
 
-                                {{-- Warranty --}}
-                                @if($product->warranties->isNotEmpty())
+                                {{-- Warranty (in-stock for selected color) --}}
+                                @if($this->availableWarranties->isNotEmpty())
                                     <div>
                                         <flux:heading size="sm" class="mb-3">{{ __('general.product_warranties') }}</flux:heading>
                                         <flux:radio.group wire:model.live="selectedWarrantyId" variant="pills" class="flex-wrap">
-                                            @foreach($product->warranties as $warranty)
+                                            @foreach($this->availableWarranties as $warranty)
                                                 <flux:radio wire:key="warranty-{{ $warranty->id }}" :value="$warranty->id" :label="$warranty->name" />
                                             @endforeach
                                         </flux:radio.group>
                                     </div>
                                 @endif
 
-                                @if($product->colors->isNotEmpty() || $product->warranties->isNotEmpty())
+                                @if($this->availableColors->isNotEmpty() || $this->availableWarranties->isNotEmpty())
                                     <flux:separator variant="subtle" />
                                 @endif
 
@@ -487,18 +485,18 @@
                         </div>
 
                         {{-- Available variants (when more than one priced option exists) --}}
-                        @if($product->is_active && $product->prices->where('quantity', '>', 0)->count() > 1)
+                        @if($product->is_active && $this->availablePrices->count() > 1)
                             <details class="group rounded-2xl border border-zinc-200/80 bg-white/70 dark:border-zinc-800/80 dark:bg-zinc-900/60">
                                 <summary class="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
                                     <span class="flex items-center gap-2">
                                         <flux:icon.layers class="size-4 text-zinc-500" />
                                         {{ __('general.available_variants') }}
-                                        <flux:badge size="sm" inset="top">{{ $product->prices->where('quantity', '>', 0)->count() }}</flux:badge>
+                                        <flux:badge size="sm" inset="top">{{ $this->availablePrices->count() }}</flux:badge>
                                     </span>
                                     <flux:icon.chevron-down class="size-4 text-zinc-400 transition-transform group-open:rotate-180" />
                                 </summary>
                                 <div class="max-h-64 space-y-2 overflow-y-auto border-t border-zinc-100 p-3 dark:border-zinc-800">
-                                    @foreach($product->prices->where('quantity', '>', 0) as $price)
+                                    @foreach($this->availablePrices as $price)
                                         <button
                                             type="button"
                                             wire:key="variant-{{ $price->id }}"
@@ -623,7 +621,7 @@
 
                         {{-- User reviews --}}
                         <flux:tab.panel name="reviews" class="!p-0">
-                            <livewire:main.product.reviews :product-id="$product->id" :key="'product-reviews-'.$product->id" />
+                            <livewire:main.product.reviews :product-id="$product->id" :key="'product-reviews-'.$product->id" lazy />
                         </flux:tab.panel>
                     </flux:tab.group>
                 </section>
