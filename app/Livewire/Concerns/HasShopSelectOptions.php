@@ -5,18 +5,13 @@ namespace App\Livewire\Concerns;
 use App\Models\Shop\Brand;
 use App\Models\Shop\Category;
 use App\Models\Shop\Unit;
+use App\Support\ShopSelectCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 
 trait HasShopSelectOptions
 {
-    public const CATEGORIES_CACHE_KEY = 'panel.shop.select.categories';
-
-    public const BRANDS_CACHE_KEY = 'panel.shop.select.brands';
-
-    public const UNITS_CACHE_KEY = 'panel.shop.select.units';
-
     #[Computed]
     public function categories(): Collection
     {
@@ -24,7 +19,7 @@ trait HasShopSelectOptions
         $selectedId = $this->category_id ?? null;
 
         $categories = $search === ''
-            ? collect(Cache::remember(self::CATEGORIES_CACHE_KEY, 300, fn () => $this->baseCategoriesQuery()->get(['id', 'name', 'main_category_id'])))
+            ? collect(Cache::remember(ShopSelectCache::CATEGORIES, 300, fn () => $this->baseCategoriesQuery()->get(['id', 'name', 'main_category_id'])))
             : $this->baseCategoriesQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name', 'main_category_id']);
@@ -50,7 +45,7 @@ trait HasShopSelectOptions
         $selectedId = $this->brand_id ?? null;
 
         $brands = $search === ''
-            ? collect(Cache::remember(self::BRANDS_CACHE_KEY, 300, fn () => $this->baseBrandsQuery()->get(['id', 'name'])))
+            ? collect(Cache::remember(ShopSelectCache::BRANDS, 300, fn () => $this->baseBrandsQuery()->get(['id', 'name'])))
             : $this->baseBrandsQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name']);
@@ -73,7 +68,7 @@ trait HasShopSelectOptions
         $selectedId = $this->unit_id ?? null;
 
         $units = $search === ''
-            ? collect(Cache::remember(self::UNITS_CACHE_KEY, 300, fn () => $this->baseUnitsQuery()->get(['id', 'name'])))
+            ? collect(Cache::remember(ShopSelectCache::UNITS, 300, fn () => $this->baseUnitsQuery()->get(['id', 'name'])))
             : $this->baseUnitsQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name']);

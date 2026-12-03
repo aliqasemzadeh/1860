@@ -5,6 +5,7 @@ namespace App\Livewire\Panel\Shop\Product;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductWarranty;
 use App\Models\Shop\Warranty;
+use App\Support\ShopSelectCache;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
@@ -83,7 +84,7 @@ class Warranties extends Component
             : [];
 
         $warranties = $this->warrantySearch === ''
-            ? collect(Cache::remember(Warranty::SELECT_CACHE_KEY, 300, fn () => Warranty::query()
+            ? collect(Cache::remember(ShopSelectCache::WARRANTIES, 300, fn () => Warranty::query()
                 ->orderBy('name')
                 ->limit(50)
                 ->get(['id', 'name', 'slug', 'slug_fa'])))

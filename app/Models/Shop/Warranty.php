@@ -2,6 +2,7 @@
 
 namespace App\Models\Shop;
 
+use App\Support\ShopSelectCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,8 +11,6 @@ use Illuminate\Support\Facades\Cache;
 class Warranty extends Model
 {
     use SoftDeletes;
-
-    public const SELECT_CACHE_KEY = 'panel.shop.select.warranties';
 
     /**
      * The attributes that are mass assignable.
@@ -30,7 +29,7 @@ class Warranty extends Model
 
     public static function flushCache(): void
     {
-        Cache::forget(self::SELECT_CACHE_KEY);
+        Cache::forget(ShopSelectCache::WARRANTIES);
     }
 
     /**

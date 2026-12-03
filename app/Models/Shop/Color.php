@@ -2,6 +2,7 @@
 
 namespace App\Models\Shop;
 
+use App\Support\ShopSelectCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,8 +11,6 @@ use Illuminate\Support\Facades\Cache;
 class Color extends Model
 {
     use SoftDeletes;
-
-    public const SELECT_CACHE_KEY = 'panel.shop.select.colors';
 
     /**
      * Mass assignable attributes.
@@ -30,7 +29,7 @@ class Color extends Model
 
     public static function flushCache(): void
     {
-        Cache::forget(self::SELECT_CACHE_KEY);
+        Cache::forget(ShopSelectCache::COLORS);
     }
 
     /**

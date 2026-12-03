@@ -5,6 +5,7 @@ namespace App\Livewire\Panel\Shop\Product;
 use App\Models\Shop\Color;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductColor;
+use App\Support\ShopSelectCache;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cache;
@@ -83,7 +84,7 @@ class Colors extends Component
             : [];
 
         $colors = $this->colorSearch === ''
-            ? collect(Cache::remember(Color::SELECT_CACHE_KEY, 300, fn () => Color::query()
+            ? collect(Cache::remember(ShopSelectCache::COLORS, 300, fn () => Color::query()
                 ->orderBy('name')
                 ->limit(50)
                 ->get(['id', 'name', 'hex'])))

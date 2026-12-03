@@ -2,7 +2,7 @@
 
 namespace App\Models\Shop;
 
-use App\Livewire\Concerns\HasShopSelectOptions;
+use App\Support\ShopSelectCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +28,6 @@ class Unit extends Model
 
     public static function flushCache(): void
     {
-        Cache::forget(HasShopSelectOptions::UNITS_CACHE_KEY);
+        Cache::forget(ShopSelectCache::UNITS);
     }
 }
