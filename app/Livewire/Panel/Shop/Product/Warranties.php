@@ -83,10 +83,10 @@ class Warranties extends Component
             : [];
 
         $warranties = $this->warrantySearch === ''
-            ? Cache::remember(Warranty::SELECT_CACHE_KEY, 300, fn () => Warranty::query()
+            ? collect(Cache::remember(Warranty::SELECT_CACHE_KEY, 300, fn () => Warranty::query()
                 ->orderBy('name')
                 ->limit(50)
-                ->get(['id', 'name', 'slug', 'slug_fa']))
+                ->get(['id', 'name', 'slug', 'slug_fa'])))
             : Warranty::query()
                 ->where('name', 'like', '%'.$this->warrantySearch.'%')
                 ->orderBy('name')

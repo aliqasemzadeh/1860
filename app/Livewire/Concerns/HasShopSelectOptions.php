@@ -24,7 +24,7 @@ trait HasShopSelectOptions
         $selectedId = $this->category_id ?? null;
 
         $categories = $search === ''
-            ? Cache::remember(self::CATEGORIES_CACHE_KEY, 300, fn () => $this->baseCategoriesQuery()->get(['id', 'name', 'main_category_id']))
+            ? collect(Cache::remember(self::CATEGORIES_CACHE_KEY, 300, fn () => $this->baseCategoriesQuery()->get(['id', 'name', 'main_category_id'])))
             : $this->baseCategoriesQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name', 'main_category_id']);
@@ -36,7 +36,7 @@ trait HasShopSelectOptions
                 ->first(['id', 'name', 'main_category_id']);
 
             if ($selectedCategory) {
-                $categories = $categories->prepend($selectedCategory);
+                $categories = $categories->prepend($selectedCategory)->values();
             }
         }
 
@@ -50,7 +50,7 @@ trait HasShopSelectOptions
         $selectedId = $this->brand_id ?? null;
 
         $brands = $search === ''
-            ? Cache::remember(self::BRANDS_CACHE_KEY, 300, fn () => $this->baseBrandsQuery()->get(['id', 'name']))
+            ? collect(Cache::remember(self::BRANDS_CACHE_KEY, 300, fn () => $this->baseBrandsQuery()->get(['id', 'name'])))
             : $this->baseBrandsQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name']);
@@ -59,7 +59,7 @@ trait HasShopSelectOptions
             $selectedBrand = Brand::query()->whereKey($selectedId)->first(['id', 'name']);
 
             if ($selectedBrand) {
-                $brands = $brands->prepend($selectedBrand);
+                $brands = $brands->prepend($selectedBrand)->values();
             }
         }
 
@@ -73,7 +73,7 @@ trait HasShopSelectOptions
         $selectedId = $this->unit_id ?? null;
 
         $units = $search === ''
-            ? Cache::remember(self::UNITS_CACHE_KEY, 300, fn () => $this->baseUnitsQuery()->get(['id', 'name']))
+            ? collect(Cache::remember(self::UNITS_CACHE_KEY, 300, fn () => $this->baseUnitsQuery()->get(['id', 'name'])))
             : $this->baseUnitsQuery()
                 ->where('name', 'like', '%'.$search.'%')
                 ->get(['id', 'name']);
@@ -82,7 +82,7 @@ trait HasShopSelectOptions
             $selectedUnit = Unit::query()->whereKey($selectedId)->first(['id', 'name']);
 
             if ($selectedUnit) {
-                $units = $units->prepend($selectedUnit);
+                $units = $units->prepend($selectedUnit)->values();
             }
         }
 

@@ -22,19 +22,33 @@
                             variant="primary"
                             color="teal"
                             icon="arrow-down-tray"
+                            icon:variant="outline"
                         >
                             {{ __('general.export_excel') }}
                         </flux:button>
                     </flux:tooltip>
                 </flux:modal.trigger>
-                <flux:modal.trigger name="panel.shop.product.import.modal">
-                    <flux:button variant="primary" color="cyan" icon="arrow-up-tray">
+                <flux:tooltip content="{{ __('general.import_excel') }}">
+                    <flux:button
+                        variant="primary"
+                        color="cyan"
+                        icon="arrow-up-tray"
+                        icon:variant="outline"
+                        wire:click="$dispatch('panel.shop.product.import.open')"
+                    >
                         {{ __('general.import_excel') }}
                     </flux:button>
-                </flux:modal.trigger>
-                <flux:modal.trigger name="panel.shop.product.create.modal">
-                    <flux:button variant="primary">{{ __('general.create_product') }}</flux:button>
-                </flux:modal.trigger>
+                </flux:tooltip>
+                <flux:tooltip content="{{ __('general.create_product') }}">
+                    <flux:button
+                        variant="primary"
+                        icon="plus"
+                        icon:variant="outline"
+                        wire:click="$dispatch('panel.shop.product.create.open')"
+                    >
+                        {{ __('general.create_product') }}
+                    </flux:button>
+                </flux:tooltip>
             </div>
         </div>
 
@@ -55,23 +69,23 @@
         </flux:field>
     </div>
 
-    <livewire:panel.shop.product.create />
-    <livewire:panel.shop.product.edit />
-    <livewire:panel.shop.product.colors />
-    <livewire:panel.shop.product.warranties />
-    <livewire:panel.shop.product.price-fetchers />
-    <livewire:panel.shop.product.product-images />
-    <livewire:panel.shop.product.product-wizard />
-    <livewire:panel.shop.product.product-image-wizard />
+    <livewire:panel.shop.product.create defer.bundle />
+    <livewire:panel.shop.product.edit defer.bundle />
+    <livewire:panel.shop.product.colors defer.bundle />
+    <livewire:panel.shop.product.warranties defer.bundle />
+    <livewire:panel.shop.product.price-fetchers defer.bundle />
+    <livewire:panel.shop.product.product-images defer.bundle />
+    <livewire:panel.shop.product.product-wizard defer.bundle />
+    <livewire:panel.shop.product.product-image-wizard defer.bundle />
 
-    <livewire:panel.shop.setting-management.category.create />
-    <livewire:panel.shop.setting-management.brand.create />
-    <livewire:panel.shop.setting-management.unit.create />
-    <livewire:panel.shop.setting-management.color.create />
-    <livewire:panel.shop.setting-management.warranty.create />
+    <livewire:panel.shop.setting-management.category.create defer.bundle />
+    <livewire:panel.shop.setting-management.brand.create defer.bundle />
+    <livewire:panel.shop.setting-management.unit.create defer.bundle />
+    <livewire:panel.shop.setting-management.color.create defer.bundle />
+    <livewire:panel.shop.setting-management.warranty.create defer.bundle />
 
-    <livewire:panel.shop.product.pricing.bulk-change />
-    <livewire:panel.shop.product.import />
+    <livewire:panel.shop.product.pricing.bulk-change defer.bundle />
+    <livewire:panel.shop.product.import defer.bundle />
 
     <flux:modal name="panel.shop.product.export.modal" class="md:w-96" flyout position="right">
         <div class="space-y-6">
@@ -142,22 +156,89 @@
                 </flux:table.cell>
                 <flux:table.cell class="whitespace-nowrap">
                     <div class="flex items-center gap-2">
-                        <flux:button size="xs" variant="primary" wire:click="$dispatch('panel.shop.product.edit.assign-data', { id: '{{ $product->id }}' })">{{ __('general.edit') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="sky" wire:click="$dispatch('panel.shop.product.colors.assign-data', { id: '{{ $product->id }}' })">{{ __('general.colors') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="green" wire:click="$dispatch('panel.shop.product.warranties.assign-data', { id: '{{ $product->id }}' })">{{ __('general.warranties') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="purple" wire:click="$dispatch('panel.shop.product.price-fetchers.assign-data', { id: '{{ $product->id }}' })">{{ __('general.price_fetchers') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="orange" wire:click="$dispatch('panel.shop.product.images.assign-data', { id: '{{ $product->id }}' })">{{ __('general.images') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="teal" href="{{ route('panel.shop.product.pricing.index', ['productId' => $product->id]) }}" wire:navigate>{{ __('general.pricing') }}</flux:button>
-                        <flux:button size="xs" variant="primary" color="indigo" href="{{ route('panel.shop.product.attributes.index', ['id' => $product->id]) }}" wire:navigate>{{ __('general.product_attributes') }}</flux:button>
-                        <flux:button
-                            size="xs"
-                            variant="primary"
-                            color="{{ $product->is_active ? 'red' : 'green' }}"
-                            wire:click="toggleActive({{ $product->id }})"
-                            wire:confirm="{{ $product->is_active ? __('general.confirm_deactivate_product') : __('general.confirm_activate_product') }}"
-                        >
-                            {{ $product->is_active ? __('general.deactivate') : __('general.activate') }}
-                        </flux:button>
+                        <flux:tooltip content="{{ __('general.edit') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="blue"
+                                icon="pencil"
+                                icon:variant="outline"
+                                wire:click="$dispatch('panel.shop.product.edit.assign-data', { id: '{{ $product->id }}' })"
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.colors') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="sky"
+                                icon="palette"
+                                icon:variant="outline"
+                                wire:click="$dispatch('panel.shop.product.colors.assign-data', { id: '{{ $product->id }}' })"
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.warranties') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="green"
+                                icon="shield-check"
+                                icon:variant="outline"
+                                wire:click="$dispatch('panel.shop.product.warranties.assign-data', { id: '{{ $product->id }}' })"
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.price_fetchers') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="purple"
+                                icon="arrow-path"
+                                icon:variant="outline"
+                                wire:click="$dispatch('panel.shop.product.price-fetchers.assign-data', { id: '{{ $product->id }}' })"
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.images') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="orange"
+                                icon="image"
+                                icon:variant="outline"
+                                wire:click="$dispatch('panel.shop.product.images.assign-data', { id: '{{ $product->id }}' })"
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.pricing') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="teal"
+                                icon="tag"
+                                icon:variant="outline"
+                                href="{{ route('panel.shop.product.pricing.index', ['productId' => $product->id]) }}"
+                                wire:navigate
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ __('general.product_attributes') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="indigo"
+                                icon="layers"
+                                icon:variant="outline"
+                                href="{{ route('panel.shop.product.attributes.index', ['id' => $product->id]) }}"
+                                wire:navigate
+                            />
+                        </flux:tooltip>
+                        <flux:tooltip content="{{ $product->is_active ? __('general.deactivate') : __('general.activate') }}">
+                            <flux:button
+                                size="xs"
+                                variant="primary"
+                                color="{{ $product->is_active ? 'red' : 'green' }}"
+                                icon="{{ $product->is_active ? 'ban' : 'check' }}"
+                                icon:variant="outline"
+                                wire:click="toggleActive({{ $product->id }})"
+                                wire:confirm="{{ $product->is_active ? __('general.confirm_deactivate_product') : __('general.confirm_activate_product') }}"
+                            />
+                        </flux:tooltip>
                     </div>
                 </flux:table.cell>
             </flux:table.row>

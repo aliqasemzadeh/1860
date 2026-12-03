@@ -83,10 +83,10 @@ class Colors extends Component
             : [];
 
         $colors = $this->colorSearch === ''
-            ? Cache::remember(Color::SELECT_CACHE_KEY, 300, fn () => Color::query()
+            ? collect(Cache::remember(Color::SELECT_CACHE_KEY, 300, fn () => Color::query()
                 ->orderBy('name')
                 ->limit(50)
-                ->get(['id', 'name', 'hex']))
+                ->get(['id', 'name', 'hex'])))
             : Color::query()
                 ->where('name', 'like', '%'.$this->colorSearch.'%')
                 ->orderBy('name')

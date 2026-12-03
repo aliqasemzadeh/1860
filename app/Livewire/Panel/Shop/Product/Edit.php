@@ -99,6 +99,7 @@ class Edit extends Component
         $this->category_search = '';
         $this->brand_search = '';
         $this->unit_search = '';
+        unset($this->categories, $this->brands, $this->units);
         Flux::modal('panel.shop.product.edit.modal')->show();
     }
 
