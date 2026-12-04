@@ -13,7 +13,7 @@
         <section
             wire:key="brand-box-{{ $box->id }}"
             class="group/box relative overflow-hidden rounded-[2rem] border border-zinc-200/80 bg-white/70 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/60"
-            style="--brand: {{ $accent }};"
+            style="--brand: {{ $accent }}; --brand-soft: color-mix(in srgb, {{ $accent }} 55%, white);"
         >
             {{-- Ambient brand glow --}}
             <div class="pointer-events-none absolute -top-32 -end-32 size-80 rounded-full opacity-30 blur-3xl transition-opacity duration-700 group-hover/box:opacity-50 dark:opacity-20" style="background: var(--brand);"></div>
@@ -50,7 +50,7 @@
                     <a
                         href="{{ $boxUrl }}"
                         wire:navigate
-                        class="group/link inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200/80 bg-white/80 py-2 pe-3 ps-4 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:border-[var(--brand)] hover:text-[var(--brand)] hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200"
+                        class="group/link inline-flex w-fit items-center gap-2 rounded-full border border-zinc-200/80 bg-white/80 py-2 pe-3 ps-4 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:border-[var(--brand)] hover:text-[var(--brand)] hover:shadow-md dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-200 dark:hover:border-[var(--brand-soft)] dark:hover:text-[var(--brand-soft)]"
                     >
                         {{ __('general.view_brand_products', ['brand' => $box->title_fa]) }}
                         <span class="flex size-6 items-center justify-center rounded-full bg-zinc-100 transition-all duration-300 group-hover/link:-translate-x-1 group-hover/link:bg-[var(--brand)] group-hover/link:text-white dark:bg-zinc-700">
@@ -106,7 +106,7 @@
                                 @endif
 
                                 <a href="{{ $product->url }}" wire:navigate>
-                                    <flux:heading size="sm" class="line-clamp-2 min-h-[2.6rem] leading-snug transition-colors group-hover/card:text-[var(--brand)]">
+                                    <flux:heading size="sm" class="line-clamp-2 min-h-[2.6rem] leading-snug transition-colors group-hover/card:text-[var(--brand)] dark:group-hover/card:text-[var(--brand-soft)]">
                                         {{ $product->name }}
                                     </flux:heading>
                                 </a>
