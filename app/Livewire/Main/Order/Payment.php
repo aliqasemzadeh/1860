@@ -3,6 +3,7 @@
 namespace App\Livewire\Main\Order;
 
 use App\Models\Shop\Order;
+use App\Services\Shop\PaymentGatewayService;
 use Flux\Flux;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
@@ -18,9 +19,14 @@ class Payment extends Component
 
     public $paymentHtml;
 
-    public function mount($id)
+    public string $selectedGateway = '';
+
+    public function mount($id, PaymentGatewayService $paymentGateways)
     {
         $this->orderId = $id;
+
+        $enabled = array_keys($paymentGateways->enabled());
+        $this->selectedGateway = $enabled[0] ?? '';
     }
 
     #[Computed]
@@ -37,7 +43,57 @@ class Payment extends Component
             ->first();
     }
 
-    public function pay()
+    /**
+     * @return array<string, array{enabled: bool, fee_percent: float, is_installment: bool, logo_path: ?string, label: string, logo_url: ?string}>
+     */
+    #[Computed]
+    public function gateways(): array
+    {
+        return app(PaymentGatewayService::class)->enabled();
+    }
+
+    #[Computed]
+    public function selectedFeeAmount(): int
+    {
+        $order = $this->order;
+
+        if (! $order || $this->selectedGateway === '') {
+            return 0;
+        }
+
+        return app(PaymentGatewayService::class)
+            ->feeAmount($this->selectedGateway, $order->total_amount);
+    }
+
+    #[Computed]
+    public function selectedPayableAmount(): int
+    {
+        $order = $this->order;
+
+        if (! $order || $this->selectedGateway === '') {
+            return (int) round((float) ($order?->total_amount ?? 0));
+        }
+
+        return app(PaymentGatewayService::class)
+            ->payableAmount($this->selectedGateway, $order->total_amount);
+    }
+
+    #[Computed]
+    public function selectedFeePercent(): float
+    {
+        if ($this->selectedGateway === '') {
+            return 0;
+        }
+
+        return (float) (app(PaymentGatewayService::class)->get($this->selectedGateway)['fee_percent'] ?? 0);
+    }
+
+    public function updatedSelectedGateway(): void
+    {
+        unset($this->selectedFeeAmount, $this->selectedPayableAmount, $this->selectedFeePercent);
+    }
+
+    public function pay(PaymentGatewayService $paymentGateways)
     {
         $order = $this->order;
 
@@ -53,25 +109,41 @@ class Payment extends Component
             return $this->redirect(route('order.view', ['id' => $order->id]), navigate: true);
         }
 
+        $this->validate([
+            'selectedGateway' => ['required', 'string'],
+        ]);
+
+        if (! $paymentGateways->isEnabled($this->selectedGateway)) {
+            Flux::toast(variant: 'danger', text: __('general.payment_gateway_inactive'));
+
+            return;
+        }
+
+        $feePercent = (float) ($paymentGateways->get($this->selectedGateway)['fee_percent'] ?? 0);
+        $feeAmount = $paymentGateways->feeAmount($this->selectedGateway, $order->total_amount);
+        $payableAmount = $paymentGateways->payableAmount($this->selectedGateway, $order->total_amount);
+
         try {
-            // Create invoice
-            $invoice = (new Invoice)->amount($order->total_amount)
+            $invoice = (new Invoice)->amount($payableAmount)
                 ->detail([
                     'order_number' => $order->order_number,
                     'description' => __('general.payment_for_order', ['order_number' => $order->order_number]),
                 ]);
 
-            // Store order ID in session for callback
             session(['payment_order_id' => $order->id]);
 
             $order->update([
-                'payment_gateway' => config('payment.default'),
+                'payment_gateway' => $this->selectedGateway,
                 'payment_ip' => request()->ip(),
+                'payment_fee_percent' => $feePercent,
+                'payment_fee_amount' => $feeAmount,
+                'payment_payable_amount' => $payableAmount,
             ]);
 
-            // Create payment with callback URL
             $callbackUrl = route('payment.callback', ['orderId' => $order->id]);
-            $payment = GatewayPayment::callbackUrl($callbackUrl)
+            $payment = GatewayPayment::via($this->selectedGateway)
+                ->config(['currency' => 'T'])
+                ->callbackUrl($callbackUrl)
                 ->purchase($invoice, function ($driver, $transactionId) use ($order) {
                     $meta = $order->meta ?? [];
                     $meta['payment_transaction_id'] = $transactionId;
@@ -84,11 +156,13 @@ class Payment extends Component
                     Log::info('meta updated', ['meta' => $meta]);
                 });
 
-            Log::info('Payment created', ['payment' => $payment]);
+            Log::info('Payment created', [
+                'payment' => $payment,
+                'gateway' => $this->selectedGateway,
+                'payable_amount' => $payableAmount,
+            ]);
 
-            // Set payment HTML for rendering in view
             $this->paymentHtml = $payment->pay()->render();
-
         } catch (\Exception $e) {
             Flux::toast(variant: 'danger', text: __('general.payment_error').': '.$e->getMessage());
 

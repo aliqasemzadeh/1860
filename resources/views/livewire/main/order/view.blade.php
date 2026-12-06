@@ -190,6 +190,38 @@
                                             </flux:heading>
                                         </div>
                                     </div>
+
+                                    @if($this->order->payment_gateway)
+                                        <div class="flex items-center justify-between">
+                                            <flux:text class="text-zinc-600 dark:text-zinc-400">{{ __('general.payment_gateway') }}</flux:text>
+                                            <flux:text class="font-medium text-zinc-900 dark:text-zinc-100">
+                                                {{ $this->order->payment_gateway_label }}
+                                            </flux:text>
+                                        </div>
+                                    @endif
+
+                                    @if($this->order->payment_fee_amount > 0)
+                                        <div class="flex items-center justify-between">
+                                            <flux:text class="text-zinc-600 dark:text-zinc-400">
+                                                {{ __('general.payment_gateway_fee') }}
+                                                @if($this->order->payment_fee_percent > 0)
+                                                    ({{ rtrim(rtrim(number_format($this->order->payment_fee_percent, 2, '.', ''), '0'), '.') }}%)
+                                                @endif
+                                            </flux:text>
+                                            <flux:text class="font-medium text-zinc-900 dark:text-zinc-100">
+                                                {{ number_format($this->order->payment_fee_amount, 0) }} {{ __('general.toman') }}
+                                            </flux:text>
+                                        </div>
+                                    @endif
+
+                                    @if($this->order->payment_payable_amount)
+                                        <div class="flex items-center justify-between">
+                                            <flux:text class="text-zinc-600 dark:text-zinc-400">{{ __('general.payable_amount') }}</flux:text>
+                                            <flux:text class="font-bold text-teal-600 dark:text-teal-400">
+                                                {{ number_format($this->order->payment_payable_amount, 0) }} {{ __('general.toman') }}
+                                            </flux:text>
+                                        </div>
+                                    @endif
                                 </div>
 
                                 {{-- Shipping Address --}}

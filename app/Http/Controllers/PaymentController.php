@@ -49,8 +49,12 @@ class PaymentController extends Controller
                     ->with('error', __('general.payment_error'));
             }
 
-            // Verify payment
-            $receipt = Payment::amount($order->total_amount)
+            $driver = $order->payment_gateway ?: config('payment.default');
+            $payableAmount = (int) round((float) ($order->payment_payable_amount ?? $order->total_amount));
+
+            // Verify payment with the same driver and amount used at purchase
+            $receipt = Payment::via($driver)
+                ->amount($payableAmount)
                 ->transactionId($transactionId)
                 ->verify();
 
@@ -65,7 +69,7 @@ class PaymentController extends Controller
             $meta['payment_verified_at'] = now()->toDateTimeString();
 
             $order->update([
-                'payment_gateway' => $receipt->getDriver(),
+                'payment_gateway' => $receipt->getDriver() ?: $driver,
                 'payment_reference_id' => $receipt->getReferenceId(),
                 'payment_card_pan' => $receipt->getDetail('CardHolderPan'),
                 'payment_transaction_id' => $order->payment_transaction_id

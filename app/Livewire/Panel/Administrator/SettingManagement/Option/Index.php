@@ -8,12 +8,15 @@ use App\Livewire\Forms\BaleSettingForm;
 use App\Livewire\Forms\ContactSettingForm;
 use App\Livewire\Forms\GeneralSettingForm;
 use App\Livewire\Forms\MaintenanceSettingForm;
+use App\Livewire\Forms\PaymentSettingForm;
 use App\Livewire\Forms\SocialSettingForm;
 use App\Livewire\Forms\SmsSettingForm;
+use App\Services\Shop\PaymentGatewayService;
 use App\Settings\BaleSettings;
 use App\Settings\ContactSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\MaintenanceSettings;
+use App\Settings\PaymentSettings;
 use App\Settings\SmsSettings;
 use App\Settings\SocialSettings;
 use Flux\Flux;
@@ -42,6 +45,8 @@ class Index extends Component
 
     public BaleSettingForm $baleForm;
 
+    public PaymentSettingForm $paymentForm;
+
     public string $tab = 'general';
 
     public function mount(
@@ -51,6 +56,7 @@ class Index extends Component
         MaintenanceSettings $maintenance,
         SmsSettings $sms,
         BaleSettings $bale,
+        PaymentGatewayService $paymentGateways,
     ): void {
         $this->authorize('administrator_setting_option_index');
 
@@ -91,6 +97,8 @@ class Index extends Component
             'bot_token' => $bale->bot_token,
             'chat_id' => $bale->chat_id,
         ]);
+
+        $this->fillPaymentForm($paymentGateways);
     }
 
     /**
@@ -106,6 +114,20 @@ class Index extends Component
     public function isDown(): bool
     {
         return app()->isDownForMaintenance();
+    }
+
+    /**
+     * @return array<string, array{label: string, logo_url: ?string}>
+     */
+    #[Computed]
+    public function paymentGatewayMeta(): array
+    {
+        return collect(app(PaymentGatewayService::class)->allConfigured())
+            ->map(fn (array $gateway): array => [
+                'label' => $gateway['label'],
+                'logo_url' => $gateway['logo_url'],
+            ])
+            ->all();
     }
 
     #[Computed]
@@ -253,6 +275,84 @@ class Index extends Component
         $settings->save();
 
         Flux::toast(__('general.settings_updated'));
+    }
+
+    public function savePayment(PaymentSettings $settings, PaymentGatewayService $paymentGateways): void
+    {
+        $this->authorize('administrator_setting_option_update');
+
+        $this->validate([
+            'paymentForm.gateways' => ['required', 'array'],
+            'paymentForm.gateways.*.enabled' => ['boolean'],
+            'paymentForm.gateways.*.is_installment' => ['boolean'],
+            'paymentForm.gateways.*.fee_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'paymentForm.gateways.*.logo' => ['nullable', 'image', 'max:2048'],
+        ]);
+
+        $gateways = [];
+
+        foreach ($this->paymentForm->gateways as $driver => $gateway) {
+            $logoPath = $gateway['logo_path'] ?? null;
+
+            if (! empty($gateway['logo'])) {
+                $logoPath = $this->storeUpload(
+                    $gateway['logo'],
+                    'payment-gateway-'.$driver,
+                    $logoPath,
+                );
+            }
+
+            $gateways[$driver] = [
+                'enabled' => (bool) ($gateway['enabled'] ?? false),
+                'fee_percent' => (float) ($gateway['fee_percent'] ?? 0),
+                'is_installment' => (bool) ($gateway['is_installment'] ?? false),
+                'logo_path' => $logoPath,
+            ];
+        }
+
+        $settings->gateways = $gateways;
+        $settings->save();
+
+        $this->fillPaymentForm($paymentGateways);
+        unset($this->paymentGatewayMeta);
+
+        Flux::toast(__('general.settings_updated'));
+    }
+
+    public function removePaymentGatewayLogo(string $driver, PaymentSettings $settings, PaymentGatewayService $paymentGateways): void
+    {
+        $this->authorize('administrator_setting_option_update');
+
+        $gateways = $settings->gateways;
+
+        if (! isset($gateways[$driver])) {
+            return;
+        }
+
+        if (! empty($gateways[$driver]['logo_path'])) {
+            Storage::disk('public')->delete($gateways[$driver]['logo_path']);
+            $gateways[$driver]['logo_path'] = null;
+            $settings->gateways = $gateways;
+            $settings->save();
+        }
+
+        $this->fillPaymentForm($paymentGateways);
+        unset($this->paymentGatewayMeta);
+
+        Flux::toast(__('general.file_removed'));
+    }
+
+    protected function fillPaymentForm(PaymentGatewayService $paymentGateways): void
+    {
+        $this->paymentForm->gateways = collect($paymentGateways->allConfigured())
+            ->map(fn (array $gateway): array => [
+                'enabled' => $gateway['enabled'],
+                'fee_percent' => $gateway['fee_percent'],
+                'is_installment' => $gateway['is_installment'],
+                'logo_path' => $gateway['logo_path'],
+                'logo' => null,
+            ])
+            ->all();
     }
 
     public function sendTestBale(BaleSettings $settings, GeneralSettings $general): void

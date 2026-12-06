@@ -103,6 +103,21 @@
                 @if ($this->order->payment_gateway)
                     <flux:text><strong>{{ __('general.payment_type') }}:</strong> {{ $this->order->payment_gateway_label ?? '-' }}</flux:text>
                 @endif
+                @if ($this->order->payment_fee_amount > 0)
+                    <flux:text>
+                        <strong>{{ __('general.payment_gateway_fee') }}:</strong>
+                        {{ number_format($this->order->payment_fee_amount, 0) }} {{ __('general.toman') }}
+                        @if ($this->order->payment_fee_percent > 0)
+                            ({{ rtrim(rtrim(number_format($this->order->payment_fee_percent, 2, '.', ''), '0'), '.') }}%)
+                        @endif
+                    </flux:text>
+                @endif
+                @if ($this->order->payment_payable_amount)
+                    <flux:text>
+                        <strong>{{ __('general.payable_amount') }}:</strong>
+                        {{ number_format($this->order->payment_payable_amount, 0) }} {{ __('general.toman') }}
+                    </flux:text>
+                @endif
                 @if ($this->order->paid_at)
                     <flux:text><strong>{{ __('general.paid_at') }}:</strong> {{ jalali($this->order->paid_at) }}</flux:text>
                 @endif
