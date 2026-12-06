@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Shop\Order;
 use App\Services\Shop\OrderStatusService;
+use App\Services\Shop\PaymentGatewayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Shetabit\Multipay\Exceptions\InvalidPaymentException;
@@ -11,7 +12,7 @@ use Shetabit\Payment\Facade\Payment;
 
 class PaymentController extends Controller
 {
-    public function callback(Request $request, $orderId, OrderStatusService $orderStatusService)
+    public function callback(Request $request, $orderId, OrderStatusService $orderStatusService, PaymentGatewayService $paymentGateways)
     {
         Log::info('Payment callback received', [
             'order_id' => $orderId,
@@ -51,9 +52,12 @@ class PaymentController extends Controller
 
             $driver = $order->payment_gateway ?: config('payment.default');
             $payableAmount = (int) round((float) ($order->payment_payable_amount ?? $order->total_amount));
+            $driverConfig = $paymentGateways->mergedDriverConfig($driver);
+            $driverConfig['currency'] = 'T';
 
             // Verify payment with the same driver and amount used at purchase
             $receipt = Payment::via($driver)
+                ->config($driverConfig)
                 ->amount($payableAmount)
                 ->transactionId($transactionId)
                 ->verify();

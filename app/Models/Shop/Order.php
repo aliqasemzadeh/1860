@@ -94,9 +94,7 @@ class Order extends Model
             return null;
         }
 
-        $key = 'general.payment_gateway_'.$this->payment_gateway;
-
-        return __($key) !== $key ? __($key) : $this->payment_gateway;
+        return app(\App\Services\Shop\PaymentGatewayService::class)->label($this->payment_gateway);
     }
 
     public function getResolvedPaymentTransactionIdAttribute(): ?string

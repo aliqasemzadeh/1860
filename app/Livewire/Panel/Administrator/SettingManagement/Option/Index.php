@@ -117,15 +117,26 @@ class Index extends Component
     }
 
     /**
-     * @return array<string, array{label: string, logo_url: ?string}>
+     * @return array<string, array{
+     *     label: string,
+     *     logo_url: ?string,
+     *     enabled: bool,
+     *     is_installment: bool,
+     *     credential_fields: array<string, mixed>
+     * }>
      */
     #[Computed]
     public function paymentGatewayMeta(): array
     {
-        return collect(app(PaymentGatewayService::class)->allConfigured())
-            ->map(fn (array $gateway): array => [
+        $service = app(PaymentGatewayService::class);
+
+        return collect($service->sortedForAdmin())
+            ->map(fn (array $gateway, string $driver): array => [
                 'label' => $gateway['label'],
                 'logo_url' => $gateway['logo_url'],
+                'enabled' => $gateway['enabled'],
+                'is_installment' => $gateway['is_installment'],
+                'credential_fields' => $service->editableFields($driver),
             ])
             ->all();
     }
@@ -277,38 +288,51 @@ class Index extends Component
         Flux::toast(__('general.settings_updated'));
     }
 
-    public function savePayment(PaymentSettings $settings, PaymentGatewayService $paymentGateways): void
+    public function savePaymentGateway(string $driver, PaymentSettings $settings, PaymentGatewayService $paymentGateways): void
     {
         $this->authorize('administrator_setting_option_update');
 
+        if (! array_key_exists($driver, $this->paymentForm->gateways)) {
+            return;
+        }
+
         $this->validate([
-            'paymentForm.gateways' => ['required', 'array'],
-            'paymentForm.gateways.*.enabled' => ['boolean'],
-            'paymentForm.gateways.*.is_installment' => ['boolean'],
-            'paymentForm.gateways.*.fee_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'paymentForm.gateways.*.logo' => ['nullable', 'image', 'max:2048'],
+            "paymentForm.gateways.{$driver}.enabled" => ['boolean'],
+            "paymentForm.gateways.{$driver}.is_installment" => ['boolean'],
+            "paymentForm.gateways.{$driver}.fee_percent" => ['nullable', 'numeric', 'min:0', 'max:100'],
+            "paymentForm.gateways.{$driver}.display_name" => ['nullable', 'string', 'max:255'],
+            "paymentForm.gateways.{$driver}.logo" => ['nullable', 'image', 'max:2048'],
+            "paymentForm.gateways.{$driver}.credentials" => ['nullable', 'array'],
         ]);
 
-        $gateways = [];
+        $gateway = $this->paymentForm->gateways[$driver];
+        $gateways = $settings->gateways;
+        $existing = $gateways[$driver] ?? $paymentGateways->defaultGateway($driver);
+        $logoPath = $gateway['logo_path'] ?? ($existing['logo_path'] ?? null);
 
-        foreach ($this->paymentForm->gateways as $driver => $gateway) {
-            $logoPath = $gateway['logo_path'] ?? null;
-
-            if (! empty($gateway['logo'])) {
-                $logoPath = $this->storeUpload(
-                    $gateway['logo'],
-                    'payment-gateway-'.$driver,
-                    $logoPath,
-                );
-            }
-
-            $gateways[$driver] = [
-                'enabled' => (bool) ($gateway['enabled'] ?? false),
-                'fee_percent' => (float) ($gateway['fee_percent'] ?? 0),
-                'is_installment' => (bool) ($gateway['is_installment'] ?? false),
-                'logo_path' => $logoPath,
-            ];
+        if (! empty($gateway['logo'])) {
+            $logoPath = $this->storeUpload(
+                $gateway['logo'],
+                'payment-gateway-'.$driver,
+                $logoPath,
+            );
         }
+
+        $allowedCredentialKeys = array_keys($paymentGateways->editableFields($driver));
+        $credentials = [];
+
+        foreach ($allowedCredentialKeys as $key) {
+            $credentials[$key] = $gateway['credentials'][$key] ?? '';
+        }
+
+        $gateways[$driver] = [
+            'enabled' => (bool) ($gateway['enabled'] ?? false),
+            'fee_percent' => (float) ($gateway['fee_percent'] ?? 0),
+            'is_installment' => (bool) ($gateway['is_installment'] ?? false),
+            'logo_path' => $logoPath,
+            'display_name' => filled($gateway['display_name'] ?? null) ? (string) $gateway['display_name'] : null,
+            'credentials' => $credentials,
+        ];
 
         $settings->gateways = $gateways;
         $settings->save();
@@ -344,12 +368,14 @@ class Index extends Component
 
     protected function fillPaymentForm(PaymentGatewayService $paymentGateways): void
     {
-        $this->paymentForm->gateways = collect($paymentGateways->allConfigured())
+        $this->paymentForm->gateways = collect($paymentGateways->sortedForAdmin())
             ->map(fn (array $gateway): array => [
                 'enabled' => $gateway['enabled'],
                 'fee_percent' => $gateway['fee_percent'],
                 'is_installment' => $gateway['is_installment'],
                 'logo_path' => $gateway['logo_path'],
+                'display_name' => $gateway['display_name'],
+                'credentials' => $gateway['credentials'],
                 'logo' => null,
             ])
             ->all();

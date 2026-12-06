@@ -280,95 +280,182 @@
 
             <flux:tab.panel name="payment">
                 <flux:card>
-                    <form wire:submit="savePayment" class="space-y-4">
+                    <div class="space-y-4">
                         <flux:heading size="lg">{{ __('general.payment_gateways_settings') }}</flux:heading>
                         <flux:text>{{ __('general.payment_gateways_settings_description') }}</flux:text>
                         <flux:separator variant="subtle" />
 
-                        <div class="space-y-4">
+                        <flux:accordion transition exclusive>
                             @foreach ($paymentForm->gateways as $driver => $gateway)
-                                @php($meta = $this->paymentGatewayMeta[$driver] ?? ['label' => $driver, 'logo_url' => null])
-                                <div
-                                    wire:key="payment-gateway-{{ $driver }}"
-                                    class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700"
-                                >
-                                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                                        <div class="flex items-center gap-3">
+                                @php
+                                    $meta = $this->paymentGatewayMeta[$driver] ?? [
+                                        'label' => $driver,
+                                        'logo_url' => null,
+                                        'enabled' => false,
+                                        'is_installment' => false,
+                                        'credential_fields' => [],
+                                    ];
+                                    $isEnabled = (bool) ($gateway['enabled'] ?? false);
+                                @endphp
+
+                                <flux:accordion.item wire:key="payment-gateway-{{ $driver }}">
+                                    <flux:accordion.heading>
+                                        <div class="flex w-full items-center gap-3 pe-2">
                                             @if ($gateway['logo_path'] ?? null)
                                                 <img
                                                     src="{{ Storage::disk('public')->url($gateway['logo_path']) }}"
                                                     alt="{{ $meta['label'] }}"
-                                                    class="h-10 w-10 rounded-lg object-contain"
+                                                    class="h-8 w-8 shrink-0 rounded-lg object-contain"
                                                 />
+                                            @else
+                                                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-500 dark:bg-zinc-800">
+                                                    <flux:icon.credit-card class="size-4" />
+                                                </span>
                                             @endif
-                                            <div>
-                                                <flux:heading size="sm">{{ $meta['label'] }}</flux:heading>
-                                                <flux:text class="text-xs" dir="ltr">{{ $driver }}</flux:text>
+
+                                            <div class="min-w-0 flex-1 text-start">
+                                                <div class="truncate font-medium">{{ $meta['label'] }}</div>
+                                                <div class="truncate text-xs font-normal text-zinc-500" dir="ltr">{{ $driver }}</div>
+                                            </div>
+
+                                            <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                                                @if ($isEnabled)
+                                                    <flux:badge color="green" size="sm">{{ __('general.payment_gateway_active') }}</flux:badge>
+                                                @else
+                                                    <flux:badge color="zinc" size="sm">{{ __('general.payment_gateway_inactive') }}</flux:badge>
+                                                @endif
+
+                                                @if ($gateway['is_installment'] ?? false)
+                                                    <flux:badge color="violet" size="sm">{{ __('general.installment') }}</flux:badge>
+                                                @endif
                                             </div>
                                         </div>
-                                        <div class="flex flex-wrap items-center gap-4">
-                                            <flux:checkbox
-                                                wire:model="paymentForm.gateways.{{ $driver }}.enabled"
-                                                label="{{ __('general.enabled') }}"
-                                            />
-                                            <flux:checkbox
-                                                wire:model="paymentForm.gateways.{{ $driver }}.is_installment"
-                                                label="{{ __('general.is_installment_gateway') }}"
-                                            />
-                                        </div>
-                                    </div>
+                                    </flux:accordion.heading>
 
-                                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                        <flux:field>
-                                            <flux:label>{{ __('general.payment_fee_percent') }}</flux:label>
-                                            <flux:input
-                                                wire:model="paymentForm.gateways.{{ $driver }}.fee_percent"
-                                                type="number"
-                                                min="0"
-                                                max="100"
-                                                step="0.01"
-                                                dir="ltr"
-                                            />
-                                            <flux:error name="paymentForm.gateways.{{ $driver }}.fee_percent" />
-                                        </flux:field>
-
-                                        <div class="space-y-2">
-                                            @if ($gateway['logo_path'] ?? null)
-                                                <flux:tooltip content="{{ __('general.delete') }}">
-                                                    <flux:button
-                                                        type="button"
-                                                        size="xs"
-                                                        variant="primary"
-                                                        color="red"
-                                                        icon="trash"
-                                                        icon:variant="outline"
-                                                        wire:click="removePaymentGatewayLogo('{{ $driver }}')"
-                                                        wire:confirm="{{ __('general.are_you_sure') }}"
-                                                    />
-                                                </flux:tooltip>
-                                            @endif
-                                            <flux:file-upload
-                                                wire:model="paymentForm.gateways.{{ $driver }}.logo"
-                                                label="{{ __('general.gateway_logo') }}"
-                                            >
-                                                <flux:file-upload.dropzone
-                                                    heading="{{ __('general.gateway_logo_upload') }}"
-                                                    text="PNG, JPG, WEBP, SVG - 2MB"
-                                                    with-progress
-                                                    inline
+                                    <flux:accordion.content>
+                                        <div class="space-y-4 pb-2 pt-1">
+                                            <div class="flex flex-wrap items-center gap-4">
+                                                <flux:checkbox
+                                                    wire:model.live="paymentForm.gateways.{{ $driver }}.enabled"
+                                                    label="{{ __('general.enabled') }}"
                                                 />
-                                            </flux:file-upload>
-                                            <flux:error name="paymentForm.gateways.{{ $driver }}.logo" />
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
+                                                <flux:checkbox
+                                                    wire:model.live="paymentForm.gateways.{{ $driver }}.is_installment"
+                                                    label="{{ __('general.is_installment_gateway') }}"
+                                                />
+                                            </div>
 
-                        <flux:button type="submit" class="w-full" variant="primary" color="teal">
-                            {{ __('general.save') }}
-                        </flux:button>
-                    </form>
+                                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                <flux:field>
+                                                    <flux:label>{{ __('general.payment_gateway_display_name') }}</flux:label>
+                                                    <flux:input wire:model="paymentForm.gateways.{{ $driver }}.display_name" />
+                                                    <flux:error name="paymentForm.gateways.{{ $driver }}.display_name" />
+                                                </flux:field>
+
+                                                <flux:field>
+                                                    <flux:label>{{ __('general.payment_fee_percent') }}</flux:label>
+                                                    <flux:input
+                                                        wire:model="paymentForm.gateways.{{ $driver }}.fee_percent"
+                                                        type="number"
+                                                        min="0"
+                                                        max="100"
+                                                        step="0.01"
+                                                        dir="ltr"
+                                                    />
+                                                    <flux:error name="paymentForm.gateways.{{ $driver }}.fee_percent" />
+                                                </flux:field>
+                                            </div>
+
+                                            <div class="space-y-2">
+                                                @if ($gateway['logo_path'] ?? null)
+                                                    <div class="flex items-center gap-3">
+                                                        <img
+                                                            src="{{ Storage::disk('public')->url($gateway['logo_path']) }}"
+                                                            alt="{{ $meta['label'] }}"
+                                                            class="h-12 w-12 rounded-lg object-contain"
+                                                        />
+                                                        <flux:tooltip content="{{ __('general.delete') }}">
+                                                            <flux:button
+                                                                type="button"
+                                                                size="xs"
+                                                                variant="primary"
+                                                                color="red"
+                                                                icon="trash"
+                                                                icon:variant="outline"
+                                                                wire:click="removePaymentGatewayLogo('{{ $driver }}')"
+                                                                wire:confirm="{{ __('general.are_you_sure') }}"
+                                                            />
+                                                        </flux:tooltip>
+                                                    </div>
+                                                @endif
+                                                <flux:file-upload
+                                                    wire:model="paymentForm.gateways.{{ $driver }}.logo"
+                                                    label="{{ __('general.gateway_logo') }}"
+                                                >
+                                                    <flux:file-upload.dropzone
+                                                        heading="{{ __('general.gateway_logo_upload') }}"
+                                                        text="PNG, JPG, WEBP, SVG - 2MB"
+                                                        with-progress
+                                                        inline
+                                                    />
+                                                </flux:file-upload>
+                                                <flux:error name="paymentForm.gateways.{{ $driver }}.logo" />
+                                            </div>
+
+                                            @if (! empty($meta['credential_fields']))
+                                                <flux:separator variant="subtle" />
+                                                <flux:heading size="sm">{{ __('general.payment_gateway_credentials') }}</flux:heading>
+
+                                                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                    @foreach ($meta['credential_fields'] as $fieldKey => $defaultValue)
+                                                        @php
+                                                            $credentialService = app(\App\Services\Shop\PaymentGatewayService::class);
+                                                            $isSecret = $credentialService->isSecretField($fieldKey);
+                                                            $fieldLabel = $credentialService->fieldLabel($fieldKey);
+                                                        @endphp
+                                                        <flux:field wire:key="payment-cred-{{ $driver }}-{{ $fieldKey }}">
+                                                            @if (is_bool($defaultValue))
+                                                                <flux:checkbox
+                                                                    wire:model="paymentForm.gateways.{{ $driver }}.credentials.{{ $fieldKey }}"
+                                                                    label="{{ $fieldLabel }}"
+                                                                />
+                                                            @else
+                                                                <flux:label>{{ $fieldLabel }}</flux:label>
+                                                                @if ($isSecret)
+                                                                    <flux:input
+                                                                        wire:model="paymentForm.gateways.{{ $driver }}.credentials.{{ $fieldKey }}"
+                                                                        type="password"
+                                                                        viewable
+                                                                        dir="ltr"
+                                                                    />
+                                                                @else
+                                                                    <flux:input
+                                                                        wire:model="paymentForm.gateways.{{ $driver }}.credentials.{{ $fieldKey }}"
+                                                                        dir="ltr"
+                                                                    />
+                                                                @endif
+                                                            @endif
+                                                            <flux:error name="paymentForm.gateways.{{ $driver }}.credentials.{{ $fieldKey }}" />
+                                                        </flux:field>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+
+                                            <flux:button
+                                                type="button"
+                                                class="w-full"
+                                                variant="primary"
+                                                color="teal"
+                                                wire:click="savePaymentGateway('{{ $driver }}')"
+                                            >
+                                                {{ __('general.save') }}
+                                            </flux:button>
+                                        </div>
+                                    </flux:accordion.content>
+                                </flux:accordion.item>
+                            @endforeach
+                        </flux:accordion>
+                    </div>
                 </flux:card>
             </flux:tab.panel>
 

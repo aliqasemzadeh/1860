@@ -141,8 +141,11 @@ class Payment extends Component
             ]);
 
             $callbackUrl = route('payment.callback', ['orderId' => $order->id]);
+            $driverConfig = $paymentGateways->mergedDriverConfig($this->selectedGateway);
+            $driverConfig['currency'] = 'T';
+
             $payment = GatewayPayment::via($this->selectedGateway)
-                ->config(['currency' => 'T'])
+                ->config($driverConfig)
                 ->callbackUrl($callbackUrl)
                 ->purchase($invoice, function ($driver, $transactionId) use ($order) {
                     $meta = $order->meta ?? [];
