@@ -919,7 +919,7 @@ return [
     'torob_calculated_target' => 'Calculated target',
     'torob_ceiling' => 'Ceiling',
     'torob_competitive_policy' => 'Torob competitive pricing policy',
-    'torob_competitive_policy_help' => 'This variant is priced one fixed step below the cheapest competitor while staying inside its safe range.',
+    'torob_competitive_policy_help' => 'This variant is priced one fixed step below the cheapest competitor while staying inside its safe range. Both price and sale_price are updated together.',
     'torob_empty_state_help' => 'Add a source to start monitoring prices.',
     'torob_enabled' => 'Enabled',
     'torob_floor' => 'Floor',

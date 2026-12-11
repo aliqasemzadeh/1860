@@ -135,6 +135,7 @@ test('torob pricing rule undercuts the cheapest eligible competitor and excludes
     $currentPrice = $setter->productPrice;
 
     expect((int) $currentPrice->price)->toBe(20_990_000)
+        ->and((int) $currentPrice->sale_price)->toBe(20_990_000)
         ->and($setter->product_price_id)->not->toBe($price->id)
         ->and((int) $price->fresh()->price)->toBe(22_000_000)
         ->and($fetcher->fresh()->last_price)->toBe(21_000_000)
@@ -230,6 +231,7 @@ test('torob pricing skips competitors that would breach the floor and undercuts 
     $setter->refresh();
 
     expect((int) $setter->productPrice->price)->toBe(34_400_000)
+        ->and((int) $setter->productPrice->sale_price)->toBe(34_400_000)
         ->and($setter->product_price_id)->not->toBe($price->id)
         ->and((int) $price->fresh()->price)->toBe(35_000_000)
         ->and($fetcher->fresh()->last_price)->toBe(34_500_000)
@@ -254,6 +256,7 @@ test('torob pricing logs an unchanged decision when current price already matche
 
     ['price' => $price, 'setter' => $setter] = createTorobPricingRule([], [
         'price' => 20_990_000,
+        'sale_price' => 20_990_000,
     ]);
 
     fakeTorobOffers([
@@ -263,6 +266,7 @@ test('torob pricing logs an unchanged decision when current price already matche
     TorobPriceSetterJob::dispatchSync($setter);
 
     expect((int) $price->fresh()->price)->toBe(20_990_000)
+        ->and((int) $price->fresh()->sale_price)->toBe(20_990_000)
         ->and($setter->fresh()->status)->toBe(TorobPriceSetter::STATUS_UNCHANGED);
 
     $log = file_get_contents($logPath);
@@ -295,12 +299,13 @@ test('torob pricing rule caps a high target at the configured maximum', function
     $setter->refresh();
 
     expect((int) $setter->productPrice->price)->toBe(24_000_000)
+        ->and((int) $setter->productPrice->sale_price)->toBe(24_000_000)
         ->and($setter->product_price_id)->not->toBe($price->id)
         ->and($setter->last_target_price)->toBe(24_000_000)
         ->and($setter->status)->toBe(TorobPriceSetter::STATUS_UPDATED);
 });
 
-test('torob pricing keeps the applied price effective when an old invalid sale price exists', function () {
+test('torob pricing updates both price and sale_price when an old invalid sale price exists', function () {
     ['price' => $price, 'setter' => $setter] = createTorobPricingRule([], [
         'sale_price' => 23_000_000,
     ]);
@@ -314,8 +319,33 @@ test('torob pricing keeps the applied price effective when an old invalid sale p
     $setter->refresh();
 
     expect((int) $setter->productPrice->price)->toBe(23_500_000)
-        ->and($setter->productPrice->sale_price)->toBeNull()
+        ->and((int) $setter->productPrice->sale_price)->toBe(23_500_000)
         ->and($setter->product_price_id)->not->toBe($price->id);
+});
+
+test('torob pricing updates both price and sale_price when an effective discount already exists', function () {
+    Queue::fake([SendBaleMessageJob::class]);
+
+    ['price' => $price, 'setter' => $setter] = createTorobPricingRule([], [
+        'price' => 25_000_000,
+        'sale_price' => 22_500_000,
+    ]);
+
+    fakeTorobOffers([
+        ['availability' => true, 'shop_name' => 'رقیب معتبر', 'price' => 21_000_000],
+    ]);
+
+    TorobPriceSetterJob::dispatchSync($setter);
+
+    $setter->refresh();
+    $currentPrice = $setter->productPrice;
+
+    expect((int) $currentPrice->price)->toBe(20_990_000)
+        ->and((int) $currentPrice->sale_price)->toBe(20_990_000)
+        ->and($setter->product_price_id)->not->toBe($price->id)
+        ->and((int) $price->fresh()->price)->toBe(25_000_000)
+        ->and((int) $price->fresh()->sale_price)->toBe(22_500_000)
+        ->and($setter->status)->toBe(TorobPriceSetter::STATUS_UPDATED);
 });
 
 test('torob pricing rule fails closed when no eligible competitor exists', function () {

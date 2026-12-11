@@ -243,21 +243,11 @@ class TorobPriceSetterJob implements ShouldBeUnique, ShouldQueue
                     'capped_by_max' => $target < ($offer['price'] - $setter->step_amount),
                 ]);
 
-                if ($currentPrice !== $target) {
-                    if ($hasEffectiveSalePrice && $target < $regularPrice) {
-                        $productPrice = $productPrice->supersede(['sale_price' => $target]);
-                    } elseif ($hasEffectiveSalePrice) {
-                        $productPrice = $productPrice->supersede([
-                            'price' => $target,
-                            'sale_price' => null,
-                        ]);
-                    } else {
-                        $updates = ['price' => $target];
-                        if ($salePrice !== null && $salePrice > 0 && $salePrice < $target) {
-                            $updates['sale_price'] = null;
-                        }
-                        $productPrice = $productPrice->supersede($updates);
-                    }
+                if ($regularPrice !== $target || $salePrice !== $target) {
+                    $productPrice = $productPrice->supersede([
+                        'price' => $target,
+                        'sale_price' => $target,
+                    ]);
 
                     $lockedSetter->refresh();
 
