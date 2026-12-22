@@ -4,6 +4,7 @@ namespace App\Livewire\Main\Contact;
 
 use App\Settings\ContactSettings;
 use App\Settings\SocialSettings;
+use App\Support\Seo\Seo;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -22,6 +23,12 @@ class Index extends Component
     public function socials(): array
     {
         return app(SocialSettings::class)->active();
+    }
+
+    #[Computed]
+    public function seo(): Seo
+    {
+        return Seo::contact();
     }
 
     public function render()

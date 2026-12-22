@@ -97,14 +97,17 @@ new class extends Component
                     @endif
                 </div>
 
-                <div class="w-full md:w-80">
+                <form method="get" action="{{ route('search.index') }}" class="w-full md:w-80" role="search">
                     <flux:input
+                        name="q"
+                        value="{{ $q }}"
                         wire:model.live.debounce.300ms="q"
                         icon="search"
                         placeholder="{{ __('general.search_in_products') }}"
                         clearable
                     />
-                </div>
+                    <button type="submit" class="sr-only">{{ __('general.search') }}</button>
+                </form>
             </div>
         </div>
 

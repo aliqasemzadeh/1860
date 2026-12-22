@@ -30,13 +30,15 @@
         <flux:sidebar.nav>
             @foreach($this->categories as $category)
                 @if($category->children->isNotEmpty())
-                    <button
-                        type="button"
+                    <div
                         wire:key="category-root-btn-{{ $category->id }}"
-                        x-on:click="openCategory({{ $category->id }})"
-                        class="group flex w-full items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm font-medium text-zinc-700 transition-all hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800/80 dark:hover:text-white"
+                        class="group flex w-full items-center justify-between gap-1 rounded-xl text-start text-sm font-medium text-zinc-700 transition-all hover:bg-zinc-200/60 hover:text-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800/80 dark:hover:text-white"
                     >
-                        <span class="flex items-center gap-2.5 min-w-0">
+                        <a
+                            href="{{ $category->url }}"
+                            wire:navigate
+                            class="flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2"
+                        >
                             <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-zinc-200/70 text-zinc-600 transition-colors group-hover:bg-teal-500/15 group-hover:text-teal-600 dark:bg-zinc-800 dark:text-zinc-300 dark:group-hover:bg-teal-400/15 dark:group-hover:text-teal-300">
                                 @if($category->icon)
                                     <flux:icon :name="$category->icon" class="size-4" />
@@ -45,15 +47,20 @@
                                 @endif
                             </span>
                             <span class="truncate">{{ $category->name }}</span>
-                        </span>
+                        </a>
 
-                        <span class="flex items-center gap-1 shrink-0 text-zinc-400 dark:text-zinc-500">
+                        <button
+                            type="button"
+                            x-on:click="openCategory({{ $category->id }})"
+                            class="flex items-center gap-1 shrink-0 px-2.5 py-2 text-zinc-400 dark:text-zinc-500"
+                            aria-label="{{ $category->name }}"
+                        >
                             <span class="rounded-full bg-zinc-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                                 {{ $category->children->count() }}
                             </span>
                             <flux:icon.chevron-left class="size-4 transition-transform duration-200 group-hover:-translate-x-0.5 group-hover:text-teal-600 dark:group-hover:text-teal-400" />
-                        </span>
-                    </button>
+                        </button>
+                    </div>
                 @else
                     <a
                         href="{{ $category->url }}"
@@ -76,6 +83,15 @@
             @endforeach
         </flux:sidebar.nav>
     </div>
+
+    <nav class="sr-only" aria-label="{{ __('general.categories') }}">
+        @foreach($this->categories as $category)
+            <a href="{{ $category->url }}">{{ $category->name }}</a>
+            @foreach($category->children as $child)
+                <a href="{{ $child->url }}">{{ $child->name }}</a>
+            @endforeach
+        @endforeach
+    </nav>
 
     {{-- Stage 2: Subcategories Slide Panel --}}
     @foreach($this->categories as $category)

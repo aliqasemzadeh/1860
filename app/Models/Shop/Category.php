@@ -33,7 +33,7 @@ class Category extends Model
 
     public static function flushCache(): void
     {
-        Cache::forget(SitemapService::CACHE_KEY);
+        app(SitemapService::class)->forget();
         Cache::forget(self::CACHE_KEY_TREE);
         Cache::forget(self::CACHE_KEY_ROOTS);
         Cache::forget('categories');

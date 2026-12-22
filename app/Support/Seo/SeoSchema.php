@@ -2,6 +2,7 @@
 
 namespace App\Support\Seo;
 
+use App\Models\Content\Post;
 use App\Models\Shop\Category;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductPrice;
@@ -9,6 +10,7 @@ use App\Models\Shop\ProductReview;
 use App\Settings\ContactSettings;
 use App\Settings\GeneralSettings;
 use App\Settings\SocialSettings;
+use App\Support\Shop\ProductSpecs;
 use Illuminate\Support\Facades\Storage;
 
 class SeoSchema
@@ -74,6 +76,14 @@ class SeoSchema
             'name' => $general->title ?: config('app.name'),
             'url' => route('home'),
             'inLanguage' => 'fa-IR',
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => [
+                    '@type' => 'EntryPoint',
+                    'urlTemplate' => route('search.index').'?q={search_term_string}',
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
         ];
     }
 
@@ -122,6 +132,15 @@ class SeoSchema
 
         if ($product->category) {
             $schema['category'] = $product->category->name;
+        }
+
+        $additionalProperties = ProductSpecs::additionalProperties($product);
+        if ($additionalProperties !== []) {
+            $schema['additionalProperty'] = array_map(fn (array $property) => [
+                '@type' => 'PropertyValue',
+                'name' => $property['name'],
+                'value' => $property['value'],
+            ], $additionalProperties);
         }
 
         $merchantReturnPolicy = [
@@ -350,6 +369,40 @@ class SeoSchema
             'url' => route('contact.index'),
             'mainEntity' => $organization,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function article(Post $post): array
+    {
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $post->title,
+            'description' => $post->summary ?: $post->title,
+            'url' => $post->url,
+            'inLanguage' => 'fa-IR',
+            'mainEntityOfPage' => $post->url,
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => app(GeneralSettings::class)->title ?: config('app.name'),
+            ],
+        ];
+
+        if ($post->published_at) {
+            $schema['datePublished'] = $post->published_at->toAtomString();
+        }
+
+        if ($post->updated_at) {
+            $schema['dateModified'] = $post->updated_at->toAtomString();
+        }
+
+        if (filled($post->featured_image_url)) {
+            $schema['image'] = $post->featured_image_url;
+        }
+
+        return $schema;
     }
 
     public static function productName(Product $product): string

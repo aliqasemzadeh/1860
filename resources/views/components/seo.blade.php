@@ -27,7 +27,11 @@
 
 @if (filled($seo->canonical))
     <link rel="canonical" href="{{ $seo->canonical }}">
+    <link rel="alternate" type="text/markdown" href="{{ $seo->canonical.(str_contains($seo->canonical, '?') ? '&' : '?').'format=md' }}">
 @endif
+
+<link rel="describedby" href="{{ url('/llms.txt') }}">
+<link rel="ai-catalog" href="{{ url('/.well-known/ai-catalog.json') }}">
 
 @if ($resolvedNoindex)
     <meta name="robots" content="noindex, follow">

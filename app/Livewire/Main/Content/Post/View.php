@@ -40,13 +40,11 @@ class View extends Component
     {
         $post = $this->post;
 
-        return new Seo(
-            title: $post?->title ?: Seo::siteName(),
-            description: $post?->summary ?: Seo::siteName(),
-            canonical: $post?->url,
-            image: $post?->featured_image_url,
-            type: 'article',
-        );
+        if (! $post) {
+            return Seo::site();
+        }
+
+        return Seo::post($post);
     }
 
     #[Layout('layouts.app')]

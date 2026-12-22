@@ -25,7 +25,7 @@ class View extends Component
 
     public ?float $maxPrice = null;
 
-    public string $stockFilter = 'available';
+    public string $stockFilter = 'all';
 
     public function updatedMinPrice(mixed $value): void
     {
@@ -163,6 +163,7 @@ class View extends Component
         } elseif ($this->sortBy === 'price_desc') {
             $products = $products->sortByDesc(function ($product) {
                 $price = (float) ($product->sale_price ?? $product->price ?? 0);
+
                 return $price > 0 ? $price : PHP_INT_MIN;
             })->values();
         }
@@ -198,7 +199,7 @@ class View extends Component
         $this->brandId = null;
         $this->minPrice = null;
         $this->maxPrice = null;
-        $this->stockFilter = 'available';
+        $this->stockFilter = 'all';
         $this->sortBy = 'created_at';
         $this->sortDirection = 'desc';
     }
@@ -209,7 +210,7 @@ class View extends Component
         $filtered = filled($this->brandId)
             || filled($this->minPrice)
             || filled($this->maxPrice)
-            || $this->stockFilter !== 'available';
+            || $this->stockFilter !== 'all';
 
         return Seo::category(
             $this->category,

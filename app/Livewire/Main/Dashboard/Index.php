@@ -6,6 +6,7 @@ use App\Models\Content\Banner;
 use App\Models\Content\Post;
 use App\Models\Shop\Category;
 use App\Models\Shop\Product;
+use App\Support\Seo\Seo;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
@@ -88,6 +89,12 @@ class Index extends Component
     public function heroPost(): ?Post
     {
         return $this->latestPosts->first();
+    }
+
+    #[Computed]
+    public function seo(): Seo
+    {
+        return Seo::home();
     }
 
     public function render()

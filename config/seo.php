@@ -59,6 +59,7 @@ return [
             '/login',
             '/logout',
             '/livewire/',
+            '/search',
         ],
     ],
 

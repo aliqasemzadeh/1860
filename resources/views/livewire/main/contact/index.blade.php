@@ -1,8 +1,12 @@
+<x-slot name="head">
+    <x-seo :seo="$this->seo" />
+</x-slot>
+
 <div class="max-w-4xl mx-auto py-12">
     <flux:card>
         <div class="space-y-6">
             <div class="space-y-2">
-                <flux:heading size="xl">{{ __('general.contact_us') }}</flux:heading>
+                <flux:heading size="xl" level="1">{{ __('general.contact_us') }}</flux:heading>
                 <flux:text>{{ __('general.contact_description') }}</flux:text>
             </div>
 

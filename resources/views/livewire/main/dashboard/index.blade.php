@@ -2,8 +2,8 @@
     use Illuminate\Support\Facades\Storage;
 @endphp
 
-<x-slot name="title">
-    {{ config('app.name') }}
+<x-slot name="head">
+    <x-seo :seo="$this->seo" />
 </x-slot>
 
 <div>
@@ -488,6 +488,16 @@
                         class="!rounded-xl max-sm:w-full"
                     >
                         {{ __('general.search') }}
+                    </flux:button>
+
+                    <flux:button
+                        href="{{ url('/llms.txt') }}"
+                        variant="filled"
+                        size="sm"
+                        icon="bot"
+                        class="!rounded-xl max-sm:w-full"
+                    >
+                        {{ __('general.llms_txt') }}
                     </flux:button>
 
                     @auth

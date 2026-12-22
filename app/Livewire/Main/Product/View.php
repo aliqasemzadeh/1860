@@ -5,6 +5,7 @@ namespace App\Livewire\Main\Product;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductPrice;
 use App\Support\Seo\Seo;
+use App\Support\Shop\ProductSpecs;
 use Binafy\LaravelCart\Models\Cart;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -413,53 +414,7 @@ class View extends Component
             return collect();
         }
 
-        $groups = collect();
-
-        $general = collect([
-            ['label' => __('general.brand'), 'value' => $product->brand?->name],
-            ['label' => __('general.category'), 'value' => $product->category?->name],
-            ['label' => __('general.product_code'), 'value' => $product->sku],
-            ['label' => __('general.unit'), 'value' => $product->unit?->name],
-        ])->filter(fn (array $row) => filled($row['value']))->values();
-
-        if ($general->isNotEmpty()) {
-            $groups->put(__('general.general_specs'), $general);
-        }
-
-        $dimensions = collect([$product->x_dimension, $product->y_dimension, $product->z_dimension])
-            ->filter()
-            ->map(fn ($dim) => number_format((float) $dim, 0))
-            ->implode(' × ');
-
-        $physical = collect([
-            ['label' => __('general.weight'), 'value' => $product->weight ? number_format((float) $product->weight, 0).' '.__('general.gram') : null],
-            ['label' => __('general.dimensions'), 'value' => $dimensions !== '' ? $dimensions.' '.__('general.centimeter') : null],
-        ])->filter(fn (array $row) => filled($row['value']))->values();
-
-        if ($physical->isNotEmpty()) {
-            $groups->put(__('general.physical_specs'), $physical);
-        }
-
-        $product->attributeValues
-            ->filter(fn ($value) => $value->attribute)
-            ->groupBy(fn ($value) => $value->attribute->attributeGroup?->name ?? __('general.technical_specifications'))
-            ->each(function (Collection $values, string $groupName) use ($groups): void {
-                $rows = $values->map(function ($value) {
-                    $display = $value->display_value;
-
-                    if (is_array($display)) {
-                        $display = implode('، ', $display);
-                    }
-
-                    return ['label' => $value->attribute->label, 'value' => $display];
-                })->filter(fn (array $row) => filled($row['value']) && $row['value'] !== '-')->values();
-
-                if ($rows->isNotEmpty()) {
-                    $groups->put($groupName, $groups->get($groupName, collect())->merge($rows));
-                }
-            });
-
-        return $groups;
+        return ProductSpecs::groups($product);
     }
 
     /**

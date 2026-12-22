@@ -606,7 +606,7 @@
 
                         {{-- User reviews --}}
                         <flux:tab.panel name="reviews" class="!p-0">
-                            <livewire:main.product.reviews :product-id="$product->id" :key="'product-reviews-'.$product->id" lazy />
+                            <livewire:main.product.reviews :product-id="$product->id" :key="'product-reviews-'.$product->id" />
                         </flux:tab.panel>
                     </flux:tab.group>
                 </section>

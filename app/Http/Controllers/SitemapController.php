@@ -22,7 +22,9 @@ class SitemapController extends Controller
     public function robots(): Response
     {
         return response()
-            ->view('sitemap.robots')
+            ->view('sitemap.robots', [
+                'llms' => url('/llms.txt'),
+            ])
             ->header('Content-Type', 'text/plain; charset=UTF-8')
             ->header('Cache-Control', 'public, max-age=3600');
     }

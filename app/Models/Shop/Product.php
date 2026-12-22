@@ -55,7 +55,7 @@ class Product extends Model implements Cartable
         $invalidateCaches = function (self $product): void {
             $productId = (int) $product->getKey();
 
-            Cache::forget(SitemapService::CACHE_KEY);
+            app(SitemapService::class)->forget();
             Cache::forget(self::defaultPriceCacheKey($productId));
             self::forgetViewCache($productId);
             Cache::forget("product.{$productId}.related_products");

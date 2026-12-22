@@ -2,6 +2,7 @@
 
 namespace App\Support\Seo;
 
+use App\Models\Content\Post;
 use App\Models\Shop\Category;
 use App\Models\Shop\Product;
 use App\Models\Shop\ProductPrice;
@@ -82,6 +83,25 @@ class Seo
             image: self::defaultImage($general),
             noindex: $noindex,
             schemas: $noindex ? [] : [SeoSchema::website(), SeoSchema::organization()],
+        );
+    }
+
+    public static function post(Post $post): self
+    {
+        return new self(
+            title: $post->title ?: self::siteName(),
+            description: $post->summary ?: self::siteName(),
+            canonical: $post->url,
+            image: $post->featured_image_url,
+            type: 'article',
+            schemas: [
+                SeoSchema::article($post),
+                SeoSchema::breadcrumbs([
+                    ['name' => __('general.home'), 'url' => route('home')],
+                    ['name' => __('general.blog'), 'url' => route('post.index')],
+                    ['name' => $post->title, 'url' => $post->url],
+                ]),
+            ],
         );
     }
 

@@ -38,6 +38,11 @@
     }"
     x-on:modal-show.document="if ($event.detail?.name === 'search') openSearch()"
 >
+    <form method="get" action="{{ route('search.index') }}" class="sr-only" role="search">
+        <label for="agent-search-q">{{ __('general.search') }}</label>
+        <input id="agent-search-q" type="search" name="q" placeholder="{{ __('general.search_placeholder') }}">
+        <button type="submit">{{ __('general.search') }}</button>
+    </form>
     <flux:modal.trigger name="search" shortcut="cmd.f">
         <flux:input as="button" placeholder="{{ __('general.search') }}" icon="magnifying-glass" kbd="⌘K" />
     </flux:modal.trigger>

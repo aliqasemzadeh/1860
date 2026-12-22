@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Storage;
 $hasActiveFilters = $this->brandId
     || $this->minPrice
     || $this->maxPrice
-    || $this->stockFilter !== 'available'
+    || $this->stockFilter !== 'all'
     || $this->sortBy !== 'created_at';
 @endphp
 
@@ -24,7 +24,7 @@ $hasActiveFilters = $this->brandId
                         </div>
                     @endif
                     <div>
-                        <flux:heading size="xl" class="mb-2">
+                        <flux:heading size="xl" level="1" class="mb-2">
                             {{ $this->category->name }}
                         </flux:heading>
                         @if($this->category->children->isNotEmpty())
@@ -249,11 +249,9 @@ $hasActiveFilters = $this->brandId
                                                 </div>
                                             @endif
 
-                                            @if($this->stockFilter === 'all')
-                                                <div class="absolute top-2 left-2 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md {{ $isAvailable ? 'bg-green-500 text-white' : 'bg-zinc-500 text-white' }}">
-                                                    {{ $isAvailable ? __('general.remaining') : __('general.out_of_stock') }}
-                                                </div>
-                                            @endif
+                                            <div class="absolute top-2 left-2 text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md {{ $isAvailable ? 'bg-green-500 text-white' : 'bg-zinc-500 text-white' }}">
+                                                {{ $isAvailable ? __('general.remaining') : __('general.out_of_stock') }}
+                                            </div>
                                         </div>
 
                                         <div class="p-2 sm:p-4 flex flex-col flex-grow items-center text-center">
